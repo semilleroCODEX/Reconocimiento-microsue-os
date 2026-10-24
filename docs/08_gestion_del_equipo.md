@@ -24,7 +24,7 @@ El código vive en **un solo repositorio de GitHub**; cada integrante lo descarg
 **Lorena y Sebastián** clonan el repositorio:
 ```
 cd D:\ruta\donde\guardan\proyectos
-git clone https://github.com/USUARIO/somnus-ai.git
+git clone git clone https://github.com/LEtax67/somnus-ai.git
 cd somnus-ai
 python -m venv .venv
 .venv\Scripts\activate

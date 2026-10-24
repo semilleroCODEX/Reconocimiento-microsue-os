@@ -39,7 +39,7 @@ somnus-ai/
 ## Instalación (Windows)
 Requisitos: Python 3.12, Git y VS Code. **No guardar el proyecto dentro de OneDrive.**
 ```
-git clone https://github.com/USUARIO/somnus-ai.git
+git clone https://github.com/LEtax67/somnus-ai.git
 cd somnus-ai
 python -m venv .venv
 .venv\Scripts\activate
