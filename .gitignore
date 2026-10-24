@@ -1,0 +1,25 @@
+# Entornos virtuales: cada integrante crea el suyo con requirements.txt
+.venv*/
+venv/
+env/
+
+# Archivos temporales de Python y de las pruebas
+__pycache__/
+.pytest_cache/
+
+# Base de datos local: se genera al ejecutar el monitor
+data/*.db
+
+# Modelo de dlib (~100 MB): se descarga aparte si se usa el plan B
+*.dat
+
+# Nunca subir imágenes ni videos de personas (RNF-03)
+*.mp4
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.png
+
+# Claves y configuración privada
+.env

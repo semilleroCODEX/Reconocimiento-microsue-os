@@ -1,0 +1,11 @@
+# Versiones tomadas del entorno que el equipo ya usó con éxito.
+# Se confirman en los tres computadores durante la prueba de humo (día 1).
+streamlit==1.66.1
+opencv-python==5.0.0.93
+numpy==2.5.4
+pandas==3.1.0
+pytest==9.1.1
+
+# Motor de visión (D-2): se agrega UNA de estas líneas tras la prueba de humo comparativa.
+# mediapipe==VERSION_PROBADA
+# dlib-bin==20.0.1.post1

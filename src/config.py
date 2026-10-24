@@ -1,0 +1,74 @@
+"""Configuración central de SOMNUS AI.
+
+Archivo compartido: cualquier cambio entra por Pull Request revisado por el integrador.
+Los valores por defecto están justificados en docs/05_reglas_de_alertas.md (decisión D-5).
+"""
+
+# Path permite construir rutas que funcionan en cualquier computador
+from pathlib import Path
+
+# ------------------------------------------------------------------
+# Rutas
+# ------------------------------------------------------------------
+
+# Carpeta raíz del proyecto: un nivel arriba de src/
+RAIZ = Path(__file__).resolve().parent.parent
+
+# Base de datos compartida entre el monitor y el panel
+RUTA_BD = RAIZ / "data" / "somnus.db"
+
+# Sonido de la alarma de nivel 1
+RUTA_ALARMA = RAIZ / "assets" / "alarma.wav"
+
+# ------------------------------------------------------------------
+# Detección (RN-01, RN-02)
+# ------------------------------------------------------------------
+
+# Por debajo de este EAR el ojo se considera cerrado
+UMBRAL_EAR = 0.21
+
+# Segundos continuos con los ojos cerrados para registrar un evento
+UMBRAL_SEGUNDOS = 2.0
+
+# Número de la cámara del computador (0 es la principal)
+INDICE_CAMARA = 0
+
+# ------------------------------------------------------------------
+# Escalamiento de alertas (RN-05 a RN-07)
+# ------------------------------------------------------------------
+
+# Eventos necesarios dentro de la ventana para activar N2
+EVENTOS_PARA_N2 = 3
+
+# Ventana en minutos para contar eventos hacia N2
+VENTANA_N2_MIN = 5
+
+# Minutos después de una N2 en los que un nuevo evento escala a N3
+VENTANA_N3_MIN = 5
+
+# Minutos sin repetir el mismo nivel de alerta
+ENFRIAMIENTO_MIN = 5
+
+# ------------------------------------------------------------------
+# Identificación ficticia (RNF-04): nunca usar nombres ni placas reales
+# ------------------------------------------------------------------
+
+ALIAS_CONDUCTOR = "Conductor de prueba"
+ALIAS_VEHICULO = "DEMO-001"
+
+# ------------------------------------------------------------------
+# Mensajes
+# ------------------------------------------------------------------
+
+# Mensaje de la llamada simulada (N2)
+MENSAJE_PAUSA = (
+    "Por favor, detenga el vehículo cuando sea seguro "
+    "y realice una pausa activa."
+)
+
+# Aviso obligatorio del panel (RF-21)
+AVISO_PROTOTIPO = (
+    "SOMNUS AI es un prototipo académico. Detecta cierres oculares "
+    "prolongados, no diagnostica somnolencia ni reemplaza el descanso. "
+    "Ante cualquier señal de fatiga, detente en un lugar seguro y descansa."
+)
