@@ -97,6 +97,12 @@ st.markdown(
 # Aviso obligatorio de prototipo (RF-21)
 st.warning(config.AVISO_PROTOTIPO)
 
+# Botón para volver a leer la base de datos (RF-20)
+st.button("🔄 Actualizar")
+
+# Hora de la última lectura de la base de datos
+st.caption(f"Última lectura: {pd.Timestamp.now().strftime('%H:%M:%S')}")
+
 # Lee los datos reales de la base de datos
 resumen = cargar_resumen()
 
