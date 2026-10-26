@@ -101,3 +101,9 @@
 - Hecho (avance del issue #17): columnas en español y decimales fijos en el historial; el cartel de datos de ejemplo ya no existe.
 - Pendiente: el PR #45 lo fusioné yo con la regla D-15; falta que otra persona lo revise. Issue #14 (tarjetas de la llamada y el correo simulados y actualización) y PA-06 completo (#17).
 - Siguiente: issue #14 con `resumen["notificaciones"]`.
+
+## Día 2 (cont.) — 2026-10-26 · Sebastián (C)
+- Hecho: issue #14, `panel.py` muestra la tarjeta de llamada simulada (N2), la vista previa del correo con estado "Pendiente de verificación" (N3) y el botón Actualizar con la hora de la última lectura. Las tarjetas leen `resumen["notificaciones"]`. PR #47; pytest: 31 passed.
+- Hecho: repetí el EAR con ojos cerrados en mi PC: 0.039 a 30 FPS, por debajo del umbral de 0.21 (comentado en el issue #3).
+- Pendiente: el #14 sigue abierto hasta que PA-04 y PA-05 pasen con el monitor (#12) y la conexión de alertas (#13). Los PR #45 y #47 los fusioné yo con la regla D-15; falta que otra persona los revise. PA-06 completo (#17) tras una revisión final de todas las pantallas.
+- Siguiente: revisión de textos y aviso de prototipo (#17) y README final con guion de la demo (#21).
