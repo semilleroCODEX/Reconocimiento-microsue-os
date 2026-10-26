@@ -44,16 +44,25 @@
 - Hallazgo: el EAR con ojos cerrados se leyó en 0.40, por encima del umbral de 0.21; falta confirmar si fue la lectura o los índices del script.
 - Pendiente: issue #10 (barra lateral y textos corregidos), issue #11 y conexión del panel con `obtener_resumen`.
 - Siguiente: día 2, panel con datos de la base de datos cuando Lorena termine `database.py`.
+
 ## Día 1 — 2026-10-25 · Lorena (B)
 - Hecho: Git 2.55, Python 3.12.10, entorno `.venv` y librerías de `requirements.txt` instalados en mi PC (Windows). Repositorio clonado fuera de OneDrive. `pytest`: 13 passed. El panel abre con `streamlit run src/panel.py`.
 - Hecho: prueba de humo con MediaPipe 1.1.1 (opencv-contrib-python 5.0.0.93). FPS promedio 25.3 (29–30 en vivo); 85 % de cuadros con rostro en 393 s. EAR: 0.274 mirando a la cámara, 0.101 mirando hacia abajo y 0.014 con ojos cerrados. No fue necesario probar dlib.
 - Hallazgo: con ojos cerrados el EAR bajó a 0.014, por debajo del umbral de 0.21; en mi PC el script y los índices de los ojos funcionan bien. Esto sugiere que el 0.40 que vio Sebastián fue un problema de lectura.
 - Hallazgo: hay que desinstalar `opencv-python` antes de instalar MediaPipe, porque trae su propia variante (`opencv-contrib-python`).
-- Siguiente: día 2, `database.py` con tablas, sesiones y eventos (issue #7).
 - Hallazgo: mirando hacia abajo el EAR bajó a 0.101, por debajo del umbral de 0.21; podría generar falsas alarmas (R-07). Conviene tenerlo en cuenta al calibrar el umbral el día 5.
 - Nota: el 85 % de rostro se debe a momentos en que me tapé la cara o salí del encuadre.
+- Siguiente: día 2, `database.py` con tablas, sesiones y eventos (issue #7).
 
 ## Día 1 (cierre) — 2026-10-25 · Sebastián (C)
 - Hecho: issue #3 (prueba de humo con MediaPipe 1.1.1: 28.0 y 29.3 FPS, 100 % con rostro). Issue #10: panel con encabezado, barra lateral informativa y alias ficticios. Issue #17 en progreso: columnas en español y decimales fijos en el historial (PR #34).
 - Pendiente: issue #11 (indicadores reales con `obtener_resumen`, depende de Lorena), #14 (tarjetas N2 y N3) y PA-06 completo cuando el panel lea la base de datos.
 - Siguiente: conectar el panel a `database.obtener_resumen` cuando esté lista; mientras tanto, README (#21).
+
+## Día 1 (cierre) — 2026-10-25 · Liseth (A)
+- Hecho: issue #1, prueba de humo comparativa (PR #24). MediaPipe 1.1.1: 27–28 FPS, 100 % de cuadros con rostro; EAR 0.302 mirando a la cámara, 0.174 mirando hacia abajo y 0.048 con ojos cerrados. dlib-bin: 22 FPS, pero con poco margen entre mirar hacia abajo (0.154) y ojos cerrados (0.115), y su modelo tiene licencia no comercial.
+- Hecho: issue #6, `timer.py` con 5 pruebas. Issue #5, `vision.py` con MediaPipe FaceLandmarker en modo video (PR #30): modelo en `assets/face_landmarker.task`, `RUTA_MODELO_FACIAL` en `config.py` y `opencv-contrib-python` en lugar de `opencv-python`. pytest: 14 passed.
+- Decidido: D-2 aprobada con MediaPipe 1.1.1, confirmada en los 3 PC (Liseth 27–28 FPS, Sebastián 28–29 FPS, Lorena 25.3 FPS; objetivo ≥ 15). D-16: la demo se hará en el PC de Liseth.
+- Hallazgo (issue #15): el umbral de 0.21 genera falsas alarmas al mirar hacia abajo (0.174 en mi PC y 0.101 en el de Lorena). La franja útil está entre 0.048 y 0.101 (≈ 0.07–0.08), con poco margen. Alternativa a evaluar: blendshapes de MediaPipe (eyeBlink y eyeLookDown).
+- Pendiente: Sebastián repite la medición del EAR con ojos cerrados (su 0.40 fue un error de lectura). Publicar `v0.0.1` y cerrar el Sprint 0.
+- Siguiente: issue #12, `monitor.py`.
