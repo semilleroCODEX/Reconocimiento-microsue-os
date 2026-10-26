@@ -55,6 +55,7 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 | D-7 | Python 3.12 en los tres computadores. | — | **Aprobada** |
 | D-8 | Asignación de frentes y roles (sección 6). | Otra asignación | **Aprobada** |
 | D-9 | Alcance congelado tras la aprobación: ideas nuevas a la hoja de ruta. | — | **Aprobada** |
+| D-15 | Durante esta semana, cada integrante fusiona sus propios PR cuando las pruebas pasan; la revisión es posterior y no bloquea. | Revisión previa obligatoria | **Aprobada** (dueña del producto) |
 
 ## 6. Asignación de frentes y roles
 | Frente | Integrante | Rol transversal |
