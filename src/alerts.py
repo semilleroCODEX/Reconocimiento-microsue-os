@@ -62,3 +62,31 @@ def evaluar_nivel(eventos, notificaciones, ahora):
 
     # Si no se cumple ninguna regla, no hay escalamiento
     return None
+
+def contenido_llamada():
+    """Devuelve el mensaje de la llamada simulada (N2). Usa config.MENSAJE_PAUSA (docs/05, sección 3)."""
+    # El texto vive en config.py para que el panel y las alertas usen exactamente el mismo
+    return config.MENSAJE_PAUSA
+
+
+def contenido_correo(fecha_hora, ear_minimo, duracion_s):
+    """Devuelve el texto del correo simulado al supervisor (N3), según la plantilla de docs/05.
+
+    Entrada: fecha_hora (datetime del evento), ear_minimo (float) y duracion_s (float).
+    Salida: texto del correo. Solo usa alias ficticios (RNF-04) y nunca se envía.
+    """
+    # Arma el correo línea por línea con los datos del evento
+    return (
+        f"Asunto: ALERTA DE POSIBLE MICROSUEÑO – Vehículo {config.ALIAS_VEHICULO}\n"
+        "\n"
+        f"Conductor: {config.ALIAS_CONDUCTOR}\n"
+        f"Vehículo: {config.ALIAS_VEHICULO}\n"
+        f"Fecha y hora: {fecha_hora:%Y-%m-%d %H:%M:%S}\n"
+        "Tipo de evento: Posible microsueño\n"
+        f"EAR mínimo: {ear_minimo:.3f}\n"
+        f"Duración de ojos cerrados: {duracion_s:.2f} s\n"
+        "Acciones ejecutadas: alarma sonora, llamada simulada, pausa activa recomendada\n"
+        "Estado: PENDIENTE DE VERIFICACIÓN\n"
+        "\n"
+        "Mensaje generado por un prototipo académico. No se ha enviado a ningún destinatario."
+    )
