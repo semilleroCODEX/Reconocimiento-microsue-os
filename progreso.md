@@ -44,3 +44,8 @@
 - Hallazgo: el EAR con ojos cerrados se leyó en 0.40, por encima del umbral de 0.21; falta confirmar si fue la lectura o los índices del script.
 - Pendiente: issue #10 (barra lateral y textos corregidos), issue #11 y conexión del panel con `obtener_resumen`.
 - Siguiente: día 2, panel con datos de la base de datos cuando Lorena termine `database.py`.
+
+## Día 1 (cierre) — 2026-10-25 · Sebastián (C)
+- Hecho: issue #3 (prueba de humo con MediaPipe 1.1.1: 28.0 y 29.3 FPS, 100 % con rostro). Issue #10: panel con encabezado, barra lateral informativa y alias ficticios. Issue #17 en progreso: columnas en español y decimales fijos en el historial (PR #34).
+- Pendiente: issue #11 (indicadores reales con `obtener_resumen`, depende de Lorena), #14 (tarjetas N2 y N3) y PA-06 completo cuando el panel lea la base de datos.
+- Siguiente: conectar el panel a `database.obtener_resumen` cuando esté lista; mientras tanto, README (#21).
