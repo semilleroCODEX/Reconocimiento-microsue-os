@@ -73,3 +73,10 @@
 - Hecho: `tests/test_database.py` con PT-12, PT-13 y una prueba que confirma que no se puede guardar un evento de una sesión inexistente. pytest: 17 passed.
 - Hallazgo: al pegar código en VS Code se puede perder la sangría (IndentationError); se corrige seleccionando las líneas y usando Tab.
 - Siguiente: issue #9, `datos_demo.py` y `obtener_resumen` para que Sebastián conecte el panel (#11).
+
+
+## Día 3 — 2026-10-26 · Lorena (B)
+- Hecho: issue #9, `obtener_resumen` (estado, inicio, fin, total de eventos, duración promedio y máxima, EAR mínimo, nivel más alto e historial ordenado por hora) y `obtener_ultima_sesion` para que el panel sepa qué sesión mostrar.
+- Hecho: `scripts/datos_demo.py` llena `data/somnus.db` con la sesión y los 4 eventos de docs/05 con sus notificaciones. Resultado: 4 eventos, promedio 2.53 s, máximo 3.05 s, EAR mínimo 0.128, nivel N3.
+- Hecho: se adelantó `registrar_notificacion` del issue #13, porque la demo la necesita para el nivel N3. Pruebas PT-14, PT-15 y PT-16. pytest: 21 passed.
+- Siguiente: Sebastián conecta el panel con `obtener_resumen` (#11). Luego, issue #8, `alerts.py` (N2 y N3).
