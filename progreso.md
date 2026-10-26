@@ -38,4 +38,10 @@
 - Hecho: Git 2.56, Python 3.12.10, entorno `.venv` y librerías de `requirements.txt` instalados en mi PC (Windows). Repositorio clonado fuera de OneDrive. `pytest`: 4 passed. El panel abre con `streamlit run src/panel.py`.
 - Hallazgo: Python 3.13 venía por defecto; se instaló 3.12 y el entorno se creó con `py -3.12` para cumplir D-7.
 - Pendiente: prueba de humo con ambos motores y registro de FPS (issue #3). Falta `scripts/prueba_humo.py`, que aún no está en el repositorio; ya se le pidió a Liseth.
-- Siguiente: ejecutar la prueba de humo cuando esté el script; empezar `panel.py` el día 2.
+- Siguiente: ejecutar la prueba de humo cuando esté el script; empezar `panel.py` el día 2.}
+
+## Día 1 (cont.) — 2026-10-25 · Sebastián (C)
+- Hecho: prueba de humo con MediaPipe 1.1.1 en entorno `.venv_mp` (Python 3.12.10). FPS promedio 28.0 y 29.3; 100 % de cuadros con rostro. Panel con estructura, indicadores calculados y encabezado (PR #28 y rama de estilos).
+- Hallazgo: el EAR con ojos cerrados se leyó en 0.40, por encima del umbral de 0.21; falta confirmar si fue la lectura o los índices del script.
+- Pendiente: issue #10 (barra lateral y textos corregidos), issue #11 y conexión del panel con `obtener_resumen`.
+- Siguiente: día 2, panel con datos de la base de datos cuando Lorena termine `database.py`.
