@@ -141,9 +141,94 @@ def cerrar_evento(ruta_bd, evento_id, duracion_s, ear_minimo):
 
 def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado):
     """Registra una notificación (alarma, llamada o correo simulado). Prueba: PT-14."""
-    raise NotImplementedError("Pendiente: día 4 (Lorena)")
+    # Abre la base de datos
+    conexion = _conectar(ruta_bd)
+    # Inserta la notificación con la fecha actual; CHECK de la tabla rechaza valores no permitidos
+    cursor = conexion.execute(
+        "INSERT INTO notificacion (evento_id, fecha, nivel, tipo, contenido, estado) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (evento_id, _ahora(), nivel, tipo, contenido, estado),
+    )
+    # Guarda el id que SQLite le asignó a la notificación nueva
+    notificacion_id = cursor.lastrowid
+    # Guarda los cambios en el archivo
+    conexion.commit()
+    # Cierra la conexión
+    conexion.close()
+    # Devuelve el id de la notificación
+    return notificacion_id
+
+
+def obtener_ultima_sesion(ruta_bd):
+    """Devuelve el id de la sesión más reciente, o None si no hay sesiones. Uso: panel."""
+    # Abre la base de datos
+    conexion = _conectar(ruta_bd)
+    # Busca el id más alto, que corresponde a la última sesión creada
+    fila = conexion.execute("SELECT MAX(id) FROM sesion").fetchone()
+    # Cierra la conexión
+    conexion.close()
+    # MAX devuelve None cuando la tabla está vacía
+    return fila[0]
 
 
 def obtener_resumen(ruta_bd, sesion_id):
     """Devuelve los indicadores de la sesión para el panel. Pruebas: PT-15, PT-16."""
-    raise NotImplementedError("Pendiente: día 3 (Lorena)")
+    # Abre la base de datos
+    conexion = _conectar(ruta_bd)
+    # Lee los datos generales de la sesión
+    inicio, fin = conexion.execute(
+        "SELECT inicio, fin FROM sesion WHERE id = ?", (sesion_id,)
+    ).fetchone()
+    # Lee los eventos ya cerrados (con duración), ordenados por hora (RF-17)
+    filas = conexion.execute(
+        "SELECT inicio, duracion_s, ear_minimo FROM evento "
+        "WHERE sesion_id = ? AND duracion_s IS NOT NULL ORDER BY inicio",
+        (sesion_id,),
+    ).fetchall()
+    # Busca el nivel más alto de las notificaciones de esta sesión; 'N3' > 'N2' > 'N1' como texto
+    (nivel_maximo,) = conexion.execute(
+        "SELECT MAX(n.nivel) FROM notificacion n JOIN evento e ON n.evento_id = e.id "
+        "WHERE e.sesion_id = ?",
+        (sesion_id,),
+    ).fetchone()
+    # Cierra la conexión
+    conexion.close()
+
+    # Arma la lista de eventos con las mismas claves que ya usa el panel
+    eventos = [
+        # La hora es la parte HH:MM:SS de la fecha ISO 8601
+        {"hora": inicio_evento[11:19], "duracion_s": duracion, "ear_minimo": ear}
+        for inicio_evento, duracion, ear in filas
+    ]
+    # Cuenta los eventos
+    total = len(eventos)
+
+    # Calcula los indicadores de RF-16; sin eventos, quedan en cero (PT-15)
+    if total == 0:
+        duracion_promedio = 0.0
+        duracion_maxima = 0.0
+        ear_minimo = 0.0
+        mensaje = "Sin eventos"
+    else:
+        # Promedio de duración con 2 decimales
+        duracion_promedio = round(sum(e["duracion_s"] for e in eventos) / total, 2)
+        # Duración más larga
+        duracion_maxima = max(e["duracion_s"] for e in eventos)
+        # EAR más bajo de toda la sesión
+        ear_minimo = min(e["ear_minimo"] for e in eventos)
+        mensaje = f"{total} eventos registrados"
+
+    # Devuelve todo en un diccionario para el panel (RF-15, RF-16 y RF-17)
+    return {
+        "sesion_id": sesion_id,
+        "estado": "en curso" if fin is None else "finalizada",
+        "inicio": inicio,
+        "fin": fin,
+        "total_eventos": total,
+        "duracion_promedio": duracion_promedio,
+        "duracion_maxima": duracion_maxima,
+        "ear_minimo": ear_minimo,
+        "nivel_maximo": nivel_maximo,
+        "mensaje": mensaje,
+        "eventos": eventos,
+    }
