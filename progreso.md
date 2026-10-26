@@ -52,3 +52,8 @@
 - Siguiente: día 2, `database.py` con tablas, sesiones y eventos (issue #7).
 - Hallazgo: mirando hacia abajo el EAR bajó a 0.101, por debajo del umbral de 0.21; podría generar falsas alarmas (R-07). Conviene tenerlo en cuenta al calibrar el umbral el día 5.
 - Nota: el 85 % de rostro se debe a momentos en que me tapé la cara o salí del encuadre.
+
+## Día 1 (cierre) — 2026-10-25 · Sebastián (C)
+- Hecho: issue #3 (prueba de humo con MediaPipe 1.1.1: 28.0 y 29.3 FPS, 100 % con rostro). Issue #10: panel con encabezado, barra lateral informativa y alias ficticios. Issue #17 en progreso: columnas en español y decimales fijos en el historial (PR #34).
+- Pendiente: issue #11 (indicadores reales con `obtener_resumen`, depende de Lorena), #14 (tarjetas N2 y N3) y PA-06 completo cuando el panel lea la base de datos.
+- Siguiente: conectar el panel a `database.obtener_resumen` cuando esté lista; mientras tanto, README (#21).
