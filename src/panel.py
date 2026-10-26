@@ -37,9 +37,36 @@ def cargar_eventos():
     return pd.DataFrame(eventos)
 
 
-# Encabezado del panel
-st.title("🧠 SOMNUS AI")
-st.subheader("Panel de seguimiento de eventos de posible microsueño")
+# Estilos reutilizados del prototipo (referencia/app_v0_prototipo.py)
+st.markdown(
+    """
+    <style>
+    /* Encabezado con degradado */
+    .hero {
+        background: linear-gradient(135deg, #071426, #102a46);
+        padding: 32px 38px;
+        border-radius: 18px;
+        color: white;
+        margin-bottom: 25px;
+        box-shadow: 0 8px 25px rgba(0,0,0,.12);
+    }
+    .hero h1 { margin: 0; font-size: 42px; font-weight: 700; color: white; }
+    .hero p { margin: 8px 0 0 0; color: #d8e4f2; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# Encabezado del panel con el estilo del prototipo
+st.markdown(
+    """
+    <div class="hero">
+        <h1>🧠 SOMNUS AI</h1>
+        <p>Panel de seguimiento de eventos de posible microsueño</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Aviso obligatorio de prototipo (RF-21)
 st.warning(config.AVISO_PROTOTIPO)
