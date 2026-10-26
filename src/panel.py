@@ -18,6 +18,22 @@ import config
 # Configura la pestaña del navegador y el diseño ancho
 st.set_page_config(page_title="SOMNUS AI", page_icon="🧠", layout="wide")
 
+# Barra lateral informativa (sin controles falsos: RNF-07)
+with st.sidebar:
+    # Nombre del sistema
+    st.markdown("## 🧠 SOMNUS AI")
+    st.caption("Prototipo académico de apoyo a la seguridad vial")
+    st.divider()
+
+    # Datos ficticios de la sesión, tomados de config.py
+    st.markdown("### Sesión")
+    st.write(f"Conductor: {config.ALIAS_CONDUCTOR}")
+    st.write(f"Vehículo: {config.ALIAS_VEHICULO}")
+
+    # Umbrales vigentes, leídos de config.py (se editan allí, RF-13)
+    st.markdown("### Umbrales vigentes")
+    st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
+    st.write(f"Duración mínima: {config.UMBRAL_SEGUNDOS} s")
 
 def cargar_eventos():
     """Devuelve los eventos de la sesión como tabla.
@@ -103,4 +119,22 @@ else:
 
     # Historial de eventos (RF-17), ordenado por hora
     st.markdown("### Historial de eventos")
-    st.dataframe(tabla.sort_values("hora"), width="stretch", hide_index=True)
+    # Copia de la tabla con nombres de columna en español (RNF-06)
+    tabla_vista = tabla.sort_values("hora").rename(
+        columns={
+            "hora": "Hora",
+            "duracion_s": "Duración (s)",
+            "ear_minimo": "EAR mínimo",
+        }
+    )
+
+    # Formato de decimales fijo: 2.10 y no 2.1
+    st.dataframe(
+        tabla_vista,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "Duración (s)": st.column_config.NumberColumn(format="%.2f"),
+            "EAR mínimo": st.column_config.NumberColumn(format="%.3f"),
+        },
+    )

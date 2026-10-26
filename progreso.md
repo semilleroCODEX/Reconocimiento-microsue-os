@@ -33,12 +33,11 @@
 - Hallazgo: el equipo ya instaló `dlib-bin` sin compilar; D-2 pasa a prueba de humo comparativa.
 - Siguiente: primer *commit*, publicación en GitHub, colaboradores y tablero.
 
-
 ## Día 1 — 2026-10-25 · Sebastián (C)
 - Hecho: Git 2.56, Python 3.12.10, entorno `.venv` y librerías de `requirements.txt` instalados en mi PC (Windows). Repositorio clonado fuera de OneDrive. `pytest`: 4 passed. El panel abre con `streamlit run src/panel.py`.
 - Hallazgo: Python 3.13 venía por defecto; se instaló 3.12 y el entorno se creó con `py -3.12` para cumplir D-7.
 - Pendiente: prueba de humo con ambos motores y registro de FPS (issue #3). Falta `scripts/prueba_humo.py`, que aún no está en el repositorio; ya se le pidió a Liseth.
-- Siguiente: ejecutar la prueba de humo cuando esté el script; empezar `panel.py` el día 2.}
+- Siguiente: ejecutar la prueba de humo cuando esté el script; empezar `panel.py` el día 2.
 
 ## Día 1 (cont.) — 2026-10-25 · Sebastián (C)
 - Hecho: prueba de humo con MediaPipe 1.1.1 en entorno `.venv_mp` (Python 3.12.10). FPS promedio 28.0 y 29.3; 100 % de cuadros con rostro. Panel con estructura, indicadores calculados y encabezado (PR #28 y rama de estilos).
