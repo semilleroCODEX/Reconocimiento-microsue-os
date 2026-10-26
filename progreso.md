@@ -45,3 +45,10 @@
 - Hallazgo: el EAR con ojos cerrados se leyó en 0.40, por encima del umbral de 0.21; falta confirmar si fue la lectura o los índices del script.
 - Pendiente: issue #10 (barra lateral y textos corregidos), issue #11 y conexión del panel con `obtener_resumen`.
 - Siguiente: día 2, panel con datos de la base de datos cuando Lorena termine `database.py`.
+## Día 1 — 2026-10-25 · Lorena (B)
+- Hecho: Git 2.55, Python 3.12.10, entorno `.venv` y librerías de `requirements.txt` instalados en mi PC (Windows). Repositorio clonado fuera de OneDrive. `pytest`: 13 passed. El panel abre con `streamlit run src/panel.py`.
+- Hecho: prueba de humo con MediaPipe 1.1.1 (opencv-contrib-python 5.0.0.93). FPS promedio 25.3 (29–30 en vivo); 85 % de cuadros con rostro en 393 s. EAR: 0.274 mirando a la cámara, 0.XXX mirando hacia abajo y 0.014 con ojos cerrados. No fue necesario probar dlib.
+- Hallazgo: con ojos cerrados el EAR bajó a 0.014, por debajo del umbral de 0.21; en mi PC el script y los índices de los ojos funcionan bien. Esto sugiere que el 0.40 que vio Sebastián fue un problema de lectura.
+- Hallazgo: hay que desinstalar `opencv-python` antes de instalar MediaPipe, porque trae su propia variante (`opencv-contrib-python`).
+- Pendiente: el 85 % de rostro se debe a momentos en que me tapé la cara o salí del encuadre.
+- Siguiente: día 2, `database.py` con tablas, sesiones y eventos (issue #7).
