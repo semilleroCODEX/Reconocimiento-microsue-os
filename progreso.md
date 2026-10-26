@@ -32,3 +32,10 @@
 - Hecho: estructura de carpetas, `config.py`, módulos base con su contrato, panel mínimo, `pytest.ini`, `.gitignore`, `README.md` y prototipo inicial en `referencia/`. Documentación en versión 1.3.
 - Hallazgo: el equipo ya instaló `dlib-bin` sin compilar; D-2 pasa a prueba de humo comparativa.
 - Siguiente: primer *commit*, publicación en GitHub, colaboradores y tablero.
+
+
+## Día 1 — 2026-10-25 · Sebastián (C)
+- Hecho: Git 2.56, Python 3.12.10, entorno `.venv` y librerías de `requirements.txt` instalados en mi PC (Windows). Repositorio clonado fuera de OneDrive. `pytest`: 4 passed. El panel abre con `streamlit run src/panel.py`.
+- Hallazgo: Python 3.13 venía por defecto; se instaló 3.12 y el entorno se creó con `py -3.12` para cumplir D-7.
+- Pendiente: prueba de humo con ambos motores y registro de FPS (issue #3). Falta `scripts/prueba_humo.py`, que aún no está en el repositorio; ya se le pidió a Liseth.
+- Siguiente: ejecutar la prueba de humo cuando esté el script; empezar `panel.py` el día 2.
