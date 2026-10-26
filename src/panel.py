@@ -160,3 +160,35 @@ else:
             "EAR mínimo": st.column_config.NumberColumn(format="%.3f"),
         },
     )
+
+# Notificaciones simuladas (RF-18 y RF-19)
+st.markdown("### Notificaciones simuladas")
+
+# Nombres legibles de los estados que guarda la base de datos
+ESTADOS = {
+    "emitida": "Emitida",
+    "pendiente_verificacion": "Pendiente de verificación",
+}
+
+# Separa las notificaciones de la sesión por tipo
+llamadas = [n for n in resumen["notificaciones"] if n["tipo"] == "llamada_simulada"]
+correos = [n for n in resumen["notificaciones"] if n["tipo"] == "correo_simulado"]
+
+# Si no hubo N2 ni N3, avisa en vez de dejar la sección vacía
+if not llamadas and not correos:
+    st.info("Todavía no hay llamadas ni correos simulados en esta sesión.")
+
+# Tarjeta de llamada simulada (N2)
+for llamada in llamadas:
+    with st.container(border=True):
+        st.markdown("#### 📞 Llamada simulada (N2)")
+        st.caption(f"{llamada['fecha']} · Estado: {ESTADOS.get(llamada['estado'], llamada['estado'])}")
+        st.write(llamada["contenido"])
+        st.caption("Simulación en pantalla: no se realizó ninguna llamada real.")
+
+# Vista previa del correo al supervisor (N3)
+for correo in correos:
+    with st.container(border=True):
+        st.markdown("#### ✉️ Vista previa del correo al supervisor (N3)")
+        st.caption(f"{correo['fecha']} · Estado: {ESTADOS.get(correo['estado'], correo['estado'])}")
+        st.text(correo["contenido"])
