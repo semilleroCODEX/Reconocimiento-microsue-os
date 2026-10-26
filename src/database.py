@@ -191,8 +191,20 @@ def obtener_resumen(ruta_bd, sesion_id):
         "WHERE e.sesion_id = ?",
         (sesion_id,),
     ).fetchone()
+    # Lee las notificaciones de la sesión, de la más antigua a la más reciente (para el panel, #14)
+    filas_notificaciones = conexion.execute(
+        "SELECT n.fecha, n.nivel, n.tipo, n.contenido, n.estado FROM notificacion n "
+        "JOIN evento e ON n.evento_id = e.id WHERE e.sesion_id = ? ORDER BY n.fecha, n.id",
+        (sesion_id,),
+    ).fetchall()
     # Cierra la conexión
     conexion.close()
+
+    # Arma la lista de notificaciones como diccionarios
+    notificaciones = [
+        {"fecha": fecha, "nivel": nivel, "tipo": tipo, "contenido": contenido, "estado": estado}
+        for fecha, nivel, tipo, contenido, estado in filas_notificaciones
+    ]
 
     # Arma la lista de eventos con las mismas claves que ya usa el panel
     eventos = [
@@ -231,4 +243,33 @@ def obtener_resumen(ruta_bd, sesion_id):
         "nivel_maximo": nivel_maximo,
         "mensaje": mensaje,
         "eventos": eventos,
+        "notificaciones": notificaciones,
     }
+
+
+def obtener_historial_alertas(ruta_bd, sesion_id):
+    """Devuelve los datos que necesita alerts.evaluar_nivel para una sesión. Uso: monitor (#13).
+
+    Salida: tupla (eventos, notificaciones)
+        eventos: lista de datetime con la hora de inicio de cada evento de la sesión.
+        notificaciones: lista de tuplas (nivel, datetime) con las N2 y N3 ya emitidas.
+    """
+    # Abre la base de datos
+    conexion = _conectar(ruta_bd)
+    # Lee la hora de inicio de todos los eventos de la sesión
+    filas_eventos = conexion.execute(
+        "SELECT inicio FROM evento WHERE sesion_id = ? ORDER BY inicio", (sesion_id,)
+    ).fetchall()
+    # Lee las notificaciones N2 y N3 de la sesión (N1 no participa en el escalamiento)
+    filas_notificaciones = conexion.execute(
+        "SELECT n.nivel, n.fecha FROM notificacion n JOIN evento e ON n.evento_id = e.id "
+        "WHERE e.sesion_id = ? AND n.nivel IN ('N2', 'N3') ORDER BY n.fecha",
+        (sesion_id,),
+    ).fetchall()
+    # Cierra la conexión
+    conexion.close()
+    # Convierte los textos ISO 8601 de la base de datos en datetime
+    eventos = [datetime.fromisoformat(inicio) for (inicio,) in filas_eventos]
+    notificaciones = [(nivel, datetime.fromisoformat(fecha)) for nivel, fecha in filas_notificaciones]
+    # Devuelve ambas listas
+    return eventos, notificaciones
