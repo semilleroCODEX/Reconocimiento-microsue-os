@@ -43,7 +43,7 @@ flowchart LR
 | Streamlit + Pandas | Panel e indicadores | Reutiliza la interfaz que el equipo ya construyó. |
 | pytest | Pruebas | Verificación automática antes de cada *merge*. |
 
-Las versiones exactas se fijarán en `requirements.txt` el día 1, después de la prueba de humo en los tres computadores. **Pendiente de validar:** la API de MediaPipe disponible en la versión instalada y los índices de los puntos de los ojos.
+Las versiones exactas están fijadas en `requirements.txt` tras la prueba de humo en los tres computadores (D-2). MediaPipe 1.1.1 usa la API FaceLandmarker con el modelo `assets/face_landmarker.task`, y los índices de los puntos de los ojos están documentados en `vision.py`. MediaPipe trae su propia variante de OpenCV (`opencv-contrib-python`), que reemplaza a `opencv-python`.
 
 **Plan B (D-2):** si MediaPipe falla en algún computador y no se resuelve el día 1, `vision.py` se implementa con dlib reutilizando el código actual. El resto de la arquitectura no cambia, porque los demás módulos solo dependen del valor de EAR.
 
