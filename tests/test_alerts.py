@@ -65,3 +65,21 @@ def test_pt11_enfriamiento_despues_de_n3():
     notificaciones = [("N2", hora("10:03:10")), ("N3", hora("10:05:00"))]
     # Resultado esperado: None; N3 y N2 siguen en enfriamiento, no se repiten (RN-07)
     assert alerts.evaluar_nivel(eventos, notificaciones, hora("10:08:00")) is None
+
+def test_contenido_llamada_usa_el_mensaje_de_pausa():
+    # La llamada simulada (N2) recomienda detenerse y hacer una pausa activa (RN-08)
+    assert "pausa activa" in alerts.contenido_llamada()
+
+
+def test_contenido_correo_sigue_la_plantilla():
+    # Correo simulado (N3) del evento 4 del ejemplo de docs/05
+    correo = alerts.contenido_correo(hora("10:05:30"), 0.128, 2.4)
+    # Debe tener el asunto, los alias ficticios, los datos del evento y el estado
+    assert correo.startswith("Asunto: ALERTA DE POSIBLE MICROSUEÑO – Vehículo DEMO-001")
+    assert "Conductor: Conductor de prueba" in correo
+    assert "Fecha y hora: 2026-10-26 10:05:30" in correo
+    assert "EAR mínimo: 0.128" in correo
+    assert "Duración de ojos cerrados: 2.40 s" in correo
+    assert "Estado: PENDIENTE DE VERIFICACIÓN" in correo
+    # Debe aclarar que es un prototipo y que no se envió
+    assert "No se ha enviado a ningún destinatario." in correo

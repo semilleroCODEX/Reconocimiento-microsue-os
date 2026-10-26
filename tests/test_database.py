@@ -147,3 +147,35 @@ def test_ultima_sesion(ruta_bd):
     database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
     segunda = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
     assert database.obtener_ultima_sesion(ruta_bd) == segunda
+
+
+def test_historial_alertas_para_el_monitor(ruta_bd):
+    # Crea una sesión con dos eventos y una N1 y una N2
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    evento_1 = database.registrar_evento(ruta_bd, sesion_id, "2026-10-26 10:00:05")
+    evento_2 = database.registrar_evento(ruta_bd, sesion_id, "2026-10-26 10:01:40")
+    database.registrar_notificacion(ruta_bd, evento_1, "N1", "alarma", "Alarma", "emitida")
+    database.registrar_notificacion(ruta_bd, evento_2, "N2", "llamada_simulada", "Pausa", "emitida")
+
+    eventos, notificaciones = database.obtener_historial_alertas(ruta_bd, sesion_id)
+    # Los eventos llegan como datetime, en orden
+    assert [e.strftime("%H:%M:%S") for e in eventos] == ["10:00:05", "10:01:40"]
+    # Solo llegan N2 y N3, como tuplas (nivel, datetime); la N1 no participa en el escalamiento
+    assert len(notificaciones) == 1
+    assert notificaciones[0][0] == "N2"
+
+
+def test_resumen_incluye_notificaciones(ruta_bd):
+    # Una sesión con un evento y su correo simulado N3
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    evento_id = database.registrar_evento(ruta_bd, sesion_id, "2026-10-26 10:05:30")
+    database.cerrar_evento(ruta_bd, evento_id, 2.40, 0.128)
+    database.registrar_notificacion(
+        ruta_bd, evento_id, "N3", "correo_simulado", "Texto del correo", "pendiente_verificacion"
+    )
+    resumen = database.obtener_resumen(ruta_bd, sesion_id)
+    # El panel recibe la notificación con su nivel, tipo, contenido y estado (#14)
+    assert len(resumen["notificaciones"]) == 1
+    assert resumen["notificaciones"][0]["nivel"] == "N3"
+    assert resumen["notificaciones"][0]["contenido"] == "Texto del correo"
+    assert resumen["notificaciones"][0]["estado"] == "pendiente_verificacion"

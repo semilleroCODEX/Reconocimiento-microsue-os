@@ -87,3 +87,11 @@
 - Hecho: `tests/test_alerts.py` con PT-06 a PT-11; PT-10 reproduce el ejemplo de docs/05 (N2 en el evento 3 y N3 en el evento 4). pytest: 27 passed.
 - Nota para el monitor (#13): `evaluar_nivel` recibe las horas de inicio de los eventos como `datetime` (incluido el nuevo) y las notificaciones como tuplas `(nivel, fecha)`.
 - Siguiente: issue #13, conectar las alertas al monitor con Liseth (registrar N2 y N3 con `registrar_notificacion`).
+
+
+## Día 3 (cont. 2) — 2026-10-26 · Lorena (B)
+- Hecho (avance del issue #13): `alerts.contenido_llamada()` y `alerts.contenido_correo(fecha_hora, ear_minimo, duracion_s)` con la plantilla de docs/05 y alias ficticios.
+- Hecho: `database.obtener_historial_alertas(ruta_bd, sesion_id)` entrega al monitor los eventos y las N2/N3 ya convertidos a `datetime`, listos para `alerts.evaluar_nivel`. `obtener_resumen` ahora incluye `notificaciones` (fecha, nivel, tipo, contenido, estado) para el panel (#14).
+- Hecho: `datos_demo.py` guarda la llamada y el correo reales (6 notificaciones). pytest: 31 passed.
+- Pendiente: conectar en `monitor.py` (Liseth, #12) el llamado a `evaluar_nivel` y `registrar_notificacion`; con eso se cierra el #13.
+- Siguiente: issue #16 (pruebas de escalamiento) cuando el monitor funcione.
