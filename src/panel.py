@@ -18,6 +18,22 @@ import config
 # Configura la pestaña del navegador y el diseño ancho
 st.set_page_config(page_title="SOMNUS AI", page_icon="🧠", layout="wide")
 
+# Barra lateral informativa (sin controles falsos: RNF-07)
+with st.sidebar:
+    # Nombre del sistema
+    st.markdown("## 🧠 SOMNUS AI")
+    st.caption("Prototipo académico de apoyo a la seguridad vial")
+    st.divider()
+
+    # Datos ficticios de la sesión, tomados de config.py
+    st.markdown("### Sesión")
+    st.write(f"Conductor: {config.ALIAS_CONDUCTOR}")
+    st.write(f"Vehículo: {config.ALIAS_VEHICULO}")
+
+    # Umbrales vigentes, leídos de config.py (se editan allí, RF-13)
+    st.markdown("### Umbrales vigentes")
+    st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
+    st.write(f"Duración mínima: {config.UMBRAL_SEGUNDOS} s")
 
 def cargar_eventos():
     """Devuelve los eventos de la sesión como tabla.
