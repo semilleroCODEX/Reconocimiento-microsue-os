@@ -66,3 +66,10 @@
 - Hallazgo (issue #15): el umbral de 0.21 genera falsas alarmas al mirar hacia abajo (0.174 en mi PC y 0.101 en el de Lorena). La franja útil está entre 0.048 y 0.101 (≈ 0.07–0.08), con poco margen. Alternativa a evaluar: blendshapes de MediaPipe (eyeBlink y eyeLookDown).
 - Pendiente: Sebastián repite la medición del EAR con ojos cerrados (su 0.40 fue un error de lectura). Publicar `v0.0.1` y cerrar el Sprint 0.
 - Siguiente: issue #12, `monitor.py`.
+
+
+## Día 2 — 2026-10-25 · Lorena (B)
+- Hecho: issue #7, `database.py` con las tablas `sesion`, `evento` y `notificacion` (docs/04), y las funciones `crear_tablas`, `crear_sesion`, `cerrar_sesion`, `registrar_evento` y `cerrar_evento`. Consultas parametrizadas y `PRAGMA foreign_keys = ON`.
+- Hecho: `tests/test_database.py` con PT-12, PT-13 y una prueba que confirma que no se puede guardar un evento de una sesión inexistente. pytest: 17 passed.
+- Hallazgo: al pegar código en VS Code se puede perder la sangría (IndentationError); se corrige seleccionando las líneas y usando Tab.
+- Siguiente: issue #9, `datos_demo.py` y `obtener_resumen` para que Sebastián conecte el panel (#11).
