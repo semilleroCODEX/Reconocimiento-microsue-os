@@ -72,3 +72,78 @@ def test_evento_sin_sesion_es_rechazado(ruta_bd):
     # Con PRAGMA foreign_keys = ON, un evento de una sesión que no existe (id 999) debe fallar
     with pytest.raises(sqlite3.IntegrityError):
         database.registrar_evento(ruta_bd, 999, "2026-10-26 08:15:00")
+
+def test_pt14_registrar_notificacion_n3(ruta_bd):
+    # Crea una sesión y un evento para asociar la notificación
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    evento_id = database.registrar_evento(ruta_bd, sesion_id, "2026-10-26 10:05:30")
+    # PT-14: registra una notificación N3 (correo simulado)
+    database.registrar_notificacion(
+        ruta_bd, evento_id, "N3", "correo_simulado", "Correo simulado", "pendiente_verificacion"
+    )
+    # Lee la notificación guardada
+    conexion = sqlite3.connect(ruta_bd)
+    tipo, estado = conexion.execute(
+        "SELECT tipo, estado FROM notificacion WHERE evento_id = ?", (evento_id,)
+    ).fetchone()
+    conexion.close()
+    # Resultado esperado de PT-14
+    assert tipo == "correo_simulado"
+    assert estado == "pendiente_verificacion"
+
+
+def test_pt15_resumen_sin_eventos(ruta_bd):
+    # PT-15: una sesión recién creada, sin eventos
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    resumen = database.obtener_resumen(ruta_bd, sesion_id)
+    # Resultado esperado: ceros y "Sin eventos", sin errores
+    assert resumen["total_eventos"] == 0
+    assert resumen["duracion_promedio"] == 0.0
+    assert resumen["duracion_maxima"] == 0.0
+    assert resumen["ear_minimo"] == 0.0
+    assert resumen["nivel_maximo"] is None
+    assert resumen["mensaje"] == "Sin eventos"
+    assert resumen["estado"] == "en curso"
+
+
+def test_pt16_resumen_con_ejemplo(ruta_bd):
+    # PT-16: los 4 eventos del ejemplo de docs/05, sección 4, con sus alertas
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    ejemplo = [
+        ("10:00:05", 2.58, 0.142, ["N1"]),
+        ("10:01:40", 2.10, 0.135, ["N1"]),
+        ("10:03:10", 3.05, 0.150, ["N1", "N2"]),
+        ("10:05:30", 2.40, 0.128, ["N1", "N3"]),
+    ]
+    # Tipo y estado de cada nivel, como los guarda el sistema
+    tipos = {
+        "N1": ("alarma", "emitida"),
+        "N2": ("llamada_simulada", "emitida"),
+        "N3": ("correo_simulado", "pendiente_verificacion"),
+    }
+    # Guarda cada evento con sus notificaciones
+    for hora, duracion, ear, niveles in ejemplo:
+        evento_id = database.registrar_evento(ruta_bd, sesion_id, f"2026-10-26 {hora}")
+        database.cerrar_evento(ruta_bd, evento_id, duracion, ear)
+        for nivel in niveles:
+            tipo, estado = tipos[nivel]
+            database.registrar_notificacion(ruta_bd, evento_id, nivel, tipo, "Prueba", estado)
+
+    resumen = database.obtener_resumen(ruta_bd, sesion_id)
+    # Resultado esperado de PT-16
+    assert resumen["total_eventos"] == 4
+    assert resumen["duracion_promedio"] == 2.53
+    assert resumen["duracion_maxima"] == 3.05
+    assert resumen["ear_minimo"] == 0.128
+    assert resumen["nivel_maximo"] == "N3"
+    # El historial viene ordenado por hora (RF-17)
+    assert [e["hora"] for e in resumen["eventos"]] == ["10:00:05", "10:01:40", "10:03:10", "10:05:30"]
+
+
+def test_ultima_sesion(ruta_bd):
+    # Sin sesiones devuelve None
+    assert database.obtener_ultima_sesion(ruta_bd) is None
+    # Con dos sesiones devuelve la más reciente
+    database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    segunda = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    assert database.obtener_ultima_sesion(ruta_bd) == segunda
