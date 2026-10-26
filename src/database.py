@@ -107,12 +107,36 @@ def cerrar_sesion(ruta_bd, sesion_id):
 
 def registrar_evento(ruta_bd, sesion_id, inicio):
     """Registra el inicio de un evento y devuelve su id. Prueba: PT-13."""
-    raise NotImplementedError("Pendiente: día 2 (Lorena)")
+    # Abre la base de datos
+    conexion = _conectar(ruta_bd)
+    # Inserta el evento; duración y EAR mínimo quedan vacíos hasta que se abran los ojos
+    cursor = conexion.execute(
+        "INSERT INTO evento (sesion_id, inicio) VALUES (?, ?)",
+        (sesion_id, inicio),
+    )
+    # Guarda el id que SQLite le asignó al evento nuevo
+    evento_id = cursor.lastrowid
+    # Guarda los cambios en el archivo
+    conexion.commit()
+    # Cierra la conexión
+    conexion.close()
+    # Devuelve el id para poder cerrar el evento después
+    return evento_id
 
 
 def cerrar_evento(ruta_bd, evento_id, duracion_s, ear_minimo):
     """Completa la duración y el EAR mínimo del evento. Prueba: PT-13."""
-    raise NotImplementedError("Pendiente: día 2 (Lorena)")
+    # Abre la base de datos
+    conexion = _conectar(ruta_bd)
+    # Guarda la duración con 2 decimales y el EAR con 3, como pide el diccionario de datos
+    conexion.execute(
+        "UPDATE evento SET duracion_s = ?, ear_minimo = ? WHERE id = ?",
+        (round(duracion_s, 2), round(ear_minimo, 3), evento_id),
+    )
+    # Guarda los cambios en el archivo
+    conexion.commit()
+    # Cierra la conexión
+    conexion.close()
 
 
 def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado):

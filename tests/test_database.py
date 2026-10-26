@@ -48,3 +48,27 @@ def test_pt12_crear_y_cerrar_sesion(ruta_bd):
     conexion.close()
     # Resultado esperado de PT-12: fin queda registrado
     assert fin is not None
+
+
+def test_pt13_registrar_y_cerrar_evento(ruta_bd):
+    # Un evento siempre pertenece a una sesión: primero se crea una
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    # PT-13: registra el inicio de un evento en esa sesión
+    evento_id = database.registrar_evento(ruta_bd, sesion_id, "2026-10-26 08:15:00")
+    # Cierra el evento con su duración y su EAR mínimo
+    database.cerrar_evento(ruta_bd, evento_id, 2.53, 0.128)
+
+    # Lee el evento directamente de la base de datos
+    conexion = sqlite3.connect(ruta_bd)
+    fila = conexion.execute(
+        "SELECT sesion_id, inicio, duracion_s, ear_minimo FROM evento WHERE id = ?", (evento_id,)
+    ).fetchone()
+    conexion.close()
+    # Resultado esperado de PT-13: los valores recuperados son iguales a los guardados
+    assert fila == (sesion_id, "2026-10-26 08:15:00", 2.53, 0.128)
+
+
+def test_evento_sin_sesion_es_rechazado(ruta_bd):
+    # Con PRAGMA foreign_keys = ON, un evento de una sesión que no existe (id 999) debe fallar
+    with pytest.raises(sqlite3.IntegrityError):
+        database.registrar_evento(ruta_bd, 999, "2026-10-26 08:15:00")
