@@ -119,4 +119,22 @@ else:
 
     # Historial de eventos (RF-17), ordenado por hora
     st.markdown("### Historial de eventos")
-    st.dataframe(tabla.sort_values("hora"), width="stretch", hide_index=True)
+    # Copia de la tabla con nombres de columna en español (RNF-06)
+    tabla_vista = tabla.sort_values("hora").rename(
+        columns={
+            "hora": "Hora",
+            "duracion_s": "Duración (s)",
+            "ear_minimo": "EAR mínimo",
+        }
+    )
+
+    # Formato de decimales fijo: 2.10 y no 2.1
+    st.dataframe(
+        tabla_vista,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "Duración (s)": st.column_config.NumberColumn(format="%.2f"),
+            "EAR mínimo": st.column_config.NumberColumn(format="%.3f"),
+        },
+    )
