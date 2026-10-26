@@ -3,10 +3,29 @@
 Responsable: Liseth Roa (frente A).
 Contrato: docs/04_arquitectura_y_datos.md, sección 2.
 Reutiliza: eye_aspect_ratio de referencia/app_v0_prototipo.py.
-Motor: MediaPipe o dlib-bin, según la prueba de humo (D-2).
+Motor: MediaPipe FaceLandmarker (D-2, prueba de humo del issue #1).
 """
+
+# time: marcas de tiempo que MediaPipe necesita en modo video
+import time
+
+# OpenCV: conversión de colores de la imagen
+import cv2
+# MediaPipe: detector de los 478 puntos del rostro
+import mediapipe as mp
 # NumPy: cálculo de distancias entre puntos
 import numpy as np
+
+# Rutas del proyecto (ubicación del modelo facial)
+import config
+
+# Índices de MediaPipe para los 6 puntos de cada ojo, en el orden p1 a p6 (docs/05)
+OJO_DERECHO = [33, 160, 158, 133, 153, 144]
+OJO_IZQUIERDO = [362, 385, 387, 263, 373, 380]
+
+# Estado interno: el detector se crea una sola vez y se reutiliza en cada cuadro
+_estado = {"detector": None, "inicio": None, "ultima_ms": -1}
+
 
 def calcular_ear(puntos_ojo):
     """Calcula el Eye Aspect Ratio de un ojo.
@@ -35,3 +54,75 @@ def calcular_ear(puntos_ojo):
 
     # Fórmula del EAR (Soukupová y Čech, 2016)
     return float((a + b) / (2.0 * c))
+
+
+def _obtener_detector():
+    """Crea el detector de MediaPipe la primera vez y lo reutiliza después."""
+    # Si ya existe, lo devuelve sin crearlo otra vez
+    if _estado["detector"] is not None:
+        return _estado["detector"]
+
+    # Verifica que el modelo esté en assets/ antes de intentar cargarlo
+    if not config.RUTA_MODELO_FACIAL.exists():
+        raise FileNotFoundError(f"No se encontró el modelo facial en: {config.RUTA_MODELO_FACIAL}")
+
+    # Opciones: qué modelo usar, modo video (sigue el rostro entre cuadros) y un solo rostro
+    opciones = mp.tasks.vision.FaceLandmarkerOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=str(config.RUTA_MODELO_FACIAL)),
+        running_mode=mp.tasks.vision.RunningMode.VIDEO,
+        num_faces=1,
+    )
+
+    # Crea el detector, lo guarda y arranca el reloj de las marcas de tiempo
+    _estado["detector"] = mp.tasks.vision.FaceLandmarker.create_from_options(opciones)
+    _estado["inicio"] = time.monotonic()
+    return _estado["detector"]
+
+
+def _marca_de_tiempo_ms():
+    """Devuelve la marca de tiempo del cuadro en milisegundos, siempre creciente."""
+    # Milisegundos transcurridos desde que se creó el detector
+    marca = int((time.monotonic() - _estado["inicio"]) * 1000)
+    # MediaPipe exige que cada marca sea mayor que la anterior
+    marca = max(marca, _estado["ultima_ms"] + 1)
+    _estado["ultima_ms"] = marca
+    return marca
+
+
+def analizar_cuadro(cuadro):
+    """Detecta el rostro y calcula el EAR promedio de ambos ojos.
+
+    Entrada: imagen BGR de OpenCV.
+    Salida: dict con las claves
+        "rostro" (bool), "ear" (float o None) y "puntos_ojos" (lista con los
+        6 puntos de cada ojo en píxeles, para dibujarlos en el monitor).
+    Requisitos: RF-04, RF-05.
+    """
+    # Obtiene el detector (lo crea solo la primera vez)
+    detector = _obtener_detector()
+
+    # Tamaño de la imagen, para convertir coordenadas a píxeles
+    alto, ancho = cuadro.shape[:2]
+    # MediaPipe usa colores RGB y OpenCV entrega BGR
+    rgb = cv2.cvtColor(cuadro, cv2.COLOR_BGR2RGB)
+    # Convierte la imagen al formato de MediaPipe
+    imagen = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+
+    # Detecta los puntos del rostro en este cuadro
+    resultado = detector.detect_for_video(imagen, _marca_de_tiempo_ms())
+
+    # Sin rostro: no hay EAR ni puntos (el monitor mostrará "Rostro no detectado")
+    if not resultado.face_landmarks:
+        return {"rostro": False, "ear": None, "puntos_ojos": []}
+
+    # Puntos del primer rostro encontrado
+    puntos = resultado.face_landmarks[0]
+    # Convierte los 6 puntos de cada ojo de valores entre 0 y 1 a píxeles
+    ojos = [
+        np.array([[puntos[i].x * ancho, puntos[i].y * alto] for i in indices])
+        for indices in (OJO_DERECHO, OJO_IZQUIERDO)
+    ]
+    # EAR promedio de ambos ojos
+    ear = (calcular_ear(ojos[0]) + calcular_ear(ojos[1])) / 2
+
+    return {"rostro": True, "ear": ear, "puntos_ojos": ojos}
