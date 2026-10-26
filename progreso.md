@@ -80,3 +80,10 @@
 - Hecho: `scripts/datos_demo.py` llena `data/somnus.db` con la sesión y los 4 eventos de docs/05 con sus notificaciones. Resultado: 4 eventos, promedio 2.53 s, máximo 3.05 s, EAR mínimo 0.128, nivel N3.
 - Hecho: se adelantó `registrar_notificacion` del issue #13, porque la demo la necesita para el nivel N3. Pruebas PT-14, PT-15 y PT-16. pytest: 21 passed.
 - Siguiente: Sebastián conecta el panel con `obtener_resumen` (#11). Luego, issue #8, `alerts.py` (N2 y N3).
+
+
+## Día 3 (cont.) — 2026-10-26 · Lorena (B)
+- Hecho: issue #8, `alerts.py` con `evaluar_nivel`: N2 con 3 eventos en 5 minutos (RN-05), N3 con un evento nuevo dentro de los 5 minutos siguientes a una N2 (RN-06) y enfriamiento de 5 minutos por nivel (RN-07). N3 se evalúa antes que N2. Los parámetros se leen de `config.py`.
+- Hecho: `tests/test_alerts.py` con PT-06 a PT-11; PT-10 reproduce el ejemplo de docs/05 (N2 en el evento 3 y N3 en el evento 4). pytest: 27 passed.
+- Nota para el monitor (#13): `evaluar_nivel` recibe las horas de inicio de los eventos como `datetime` (incluido el nuevo) y las notificaciones como tuplas `(nivel, fecha)`.
+- Siguiente: issue #13, conectar las alertas al monitor con Liseth (registrar N2 y N3 con `registrar_notificacion`).

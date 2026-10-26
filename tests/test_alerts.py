@@ -1,0 +1,67 @@
+"""Pruebas de alerts.py (frente B): PT-06 a PT-11 de docs/06_plan_de_pruebas.md."""
+
+# datetime crea fechas exactas para las pruebas
+from datetime import datetime
+
+# Módulo que se está probando
+import alerts
+
+
+def hora(texto):
+    # Convierte "10:00:05" en una fecha completa del día de la prueba
+    return datetime.strptime(f"2026-10-26 {texto}", "%Y-%m-%d %H:%M:%S")
+
+
+def test_pt06_dos_eventos_no_escalan():
+    # PT-06: solo 2 eventos en 5 minutos
+    eventos = [hora("10:00:00"), hora("10:02:00")]
+    # Resultado esperado: no hay escalamiento
+    assert alerts.evaluar_nivel(eventos, [], hora("10:02:00")) is None
+
+
+def test_pt07_tres_eventos_en_cinco_minutos_dan_n2():
+    # PT-07: 3 eventos dentro de 5 minutos
+    eventos = [hora("10:00:00"), hora("10:02:00"), hora("10:04:00")]
+    # Resultado esperado: llamada simulada (N2)
+    assert alerts.evaluar_nivel(eventos, [], hora("10:04:00")) == "N2"
+
+
+def test_pt08_primer_evento_fuera_de_la_ventana():
+    # PT-08: 3 eventos en 7 minutos; el primero queda fuera de la ventana de 5
+    eventos = [hora("10:00:00"), hora("10:04:00"), hora("10:07:00")]
+    # Resultado esperado: solo 2 cuentan, no hay N2
+    assert alerts.evaluar_nivel(eventos, [], hora("10:07:00")) is None
+
+
+def test_pt09_evento_despues_de_n2_da_n3():
+    # PT-09: un evento nuevo 2 minutos después de una N2
+    eventos = [hora("10:00:00"), hora("10:01:00"), hora("10:02:00"), hora("10:04:00")]
+    notificaciones = [("N2", hora("10:02:00"))]
+    # Resultado esperado: correo simulado (N3)
+    assert alerts.evaluar_nivel(eventos, notificaciones, hora("10:04:00")) == "N3"
+
+
+def test_pt10_secuencia_del_ejemplo():
+    # PT-10: los 4 eventos del ejemplo de docs/05, sección 4, uno por uno
+    horas = [hora("10:00:05"), hora("10:01:40"), hora("10:03:10"), hora("10:05:30")]
+    eventos = []
+    notificaciones = []
+    resultados = []
+    for momento in horas:
+        # Llega un evento nuevo
+        eventos.append(momento)
+        # Se evalúa el nivel y, si hay alerta, se guarda como notificación
+        nivel = alerts.evaluar_nivel(eventos, notificaciones, momento)
+        if nivel is not None:
+            notificaciones.append((nivel, momento))
+        resultados.append(nivel)
+    # Resultado esperado: N2 en el evento 3 y N3 en el evento 4
+    assert resultados == [None, None, "N2", "N3"]
+
+
+def test_pt11_enfriamiento_despues_de_n3():
+    # PT-11: N2 a las 10:03:10, N3 a las 10:05:00 y un evento nuevo 3 minutos después de la N3
+    eventos = [hora("10:00:05"), hora("10:01:40"), hora("10:03:10"), hora("10:05:00"), hora("10:08:00")]
+    notificaciones = [("N2", hora("10:03:10")), ("N3", hora("10:05:00"))]
+    # Resultado esperado: None; N3 y N2 siguen en enfriamiento, no se repiten (RN-07)
+    assert alerts.evaluar_nivel(eventos, notificaciones, hora("10:08:00")) is None
