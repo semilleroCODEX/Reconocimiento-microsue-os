@@ -60,7 +60,7 @@ Luego, en GitHub: **Compare & pull request**, asignar revisor y esperar aprobaci
 **Mensajes de commit:** `feat:`, `fix:`, `test:`, `docs:`, `chore:` seguido de una descripción y el número del *issue*.
 
 ## 4. Reglas para no pisarse
-1. **Nadie hace `push` directo a `main`.** Si el plan de GitHub del repositorio permite proteger la rama, se activa en **Settings → Branches**; si no, es una regla del equipo.
+1. **Nadie hace `push` directo a `main`**: todo entra por Pull Request. Por la decisión D-15, cada integrante fusiona sus propios PR cuando `pytest` pasa; el integrador revisa los cambios fusionados al final del día.
 2. **Cada quien modifica solo sus archivos** (ver `04`, sección 3).
 3. **Archivos compartidos** (`config.py`, `requirements.txt`, `README.md`) solo cambian por *Pull Request* revisado por el integrador.
 4. **El contrato entre módulos** (`04`, sección 2) no cambia sin acuerdo de los tres.
