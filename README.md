@@ -61,8 +61,8 @@ Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: �
 | Equipo | FPS promedio | Cuadros con rostro |
 |---|---|---|
 | Sebastián (Windows, Python 3.12.10) | 28.0 y 29.3 (dos corridas) | 100 % |
-| Liseth | Pendiente | Pendiente |
-| Lorena | Pendiente | Pendiente |
+| Liseth | 27 a 28 | 100 % |
+| Lorena (Windows, Python 3.12.10) | 25.3 (29 a 30 en vivo) | 85 % (se tapó la cara en algunos momentos) |
 
 ## Limitaciones
 - Las gafas, los reflejos y la poca luz alteran el EAR.
