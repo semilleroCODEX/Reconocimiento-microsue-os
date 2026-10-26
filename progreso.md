@@ -95,3 +95,9 @@
 - Hecho: `datos_demo.py` guarda la llamada y el correo reales (6 notificaciones). pytest: 31 passed.
 - Pendiente: conectar en `monitor.py` (Liseth, #12) el llamado a `evaluar_nivel` y `registrar_notificacion`; con eso se cierra el #13.
 - Siguiente: issue #16 (pruebas de escalamiento) cuando el monitor funcione.
+
+## Día 2 — 2026-10-26 · Sebastián (C)
+- Hecho: issue #11, `panel.py` lee la última sesión con `database.obtener_ultima_sesion` y los indicadores con `database.obtener_resumen`. Muestra estado, inicio y nivel más alto de la sesión, los cuatro indicadores y el historial. Con `datos_demo.py` da 4 eventos, 2.53 s, 3.05 s y 0.128. PR #45; pytest: 31 passed.
+- Hecho (avance del issue #17): columnas en español y decimales fijos en el historial; el cartel de datos de ejemplo ya no existe.
+- Pendiente: el PR #45 lo fusioné yo con la regla D-15; falta que otra persona lo revise. Issue #14 (tarjetas de la llamada y el correo simulados y actualización) y PA-06 completo (#17).
+- Siguiente: issue #14 con `resumen["notificaciones"]`.
