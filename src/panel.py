@@ -6,14 +6,20 @@ Reutiliza: estilos y estructura visual de referencia/app_v0_prototipo.py.
 Regla: ningún indicador se escribe a mano (RNF-07).
 """
 
+# sqlite3 permite atrapar los errores de la base de datos
+import sqlite3
+
 # Streamlit construye la página web del panel
 import streamlit as st
 
-# Pandas ordena los eventos en tabla y calcula los indicadores
+# Pandas ordena los eventos en tabla
 import pandas as pd
 
-# Textos compartidos del proyecto
+# Textos y rutas compartidos del proyecto
 import config
+
+# Acceso a la base de datos compartida con el monitor
+import database
 
 # Configura la pestaña del navegador y el diseño ancho
 st.set_page_config(page_title="SOMNUS AI", page_icon="🧠", layout="wide")
@@ -35,22 +41,26 @@ with st.sidebar:
     st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
     st.write(f"Duración mínima: {config.UMBRAL_SEGUNDOS} s")
 
-def cargar_eventos():
-    """Devuelve los eventos de la sesión como tabla.
 
-    TEMPORAL: usa los 4 eventos del ejemplo de docs/05, sección 4.
-    Cuando exista database.obtener_resumen (Lorena, día 3), esta función
-    leerá la base de datos y el resto del panel no cambia.
+def cargar_resumen():
+    """Devuelve el resumen de la última sesión, o None si todavía no hay datos.
+
+    Lee la base de datos que llena el monitor (o scripts/datos_demo.py).
     """
-    # Lista de eventos de ejemplo: hora, duración en segundos y EAR mínimo
-    eventos = [
-        {"hora": "10:00:05", "duracion_s": 2.58, "ear_minimo": 0.142},
-        {"hora": "10:01:40", "duracion_s": 2.10, "ear_minimo": 0.135},
-        {"hora": "10:03:10", "duracion_s": 3.05, "ear_minimo": 0.150},
-        {"hora": "10:05:30", "duracion_s": 2.40, "ear_minimo": 0.128},
-    ]
-    # Convierte la lista en una tabla de pandas
-    return pd.DataFrame(eventos)
+    # Sin archivo de base de datos no hay sesiones
+    if not config.RUTA_BD.exists():
+        return None
+    try:
+        # Busca la sesión más reciente
+        sesion_id = database.obtener_ultima_sesion(config.RUTA_BD)
+        # Tabla vacía: todavía no se ha iniciado ninguna sesión
+        if sesion_id is None:
+            return None
+        # Pide a la base de datos los indicadores ya calculados
+        return database.obtener_resumen(config.RUTA_BD, sesion_id)
+    except sqlite3.Error:
+        # Base creada pero sin tablas, por ejemplo
+        return None
 
 
 # Estilos reutilizados del prototipo (referencia/app_v0_prototipo.py)
@@ -87,40 +97,52 @@ st.markdown(
 # Aviso obligatorio de prototipo (RF-21)
 st.warning(config.AVISO_PROTOTIPO)
 
-# Cartel que avisa que los datos todavía no vienen de la base de datos
-st.info("Datos de ejemplo: el panel aún no está conectado a la base de datos.")
+# Lee los datos reales de la base de datos
+resumen = cargar_resumen()
 
-# Carga la tabla de eventos
-tabla = cargar_eventos()
+# Si no hay sesiones, avisa y no dibuja nada más (CU-05, flujo alternativo)
+if resumen is None:
+    st.info("Aún no hay sesiones; inicia el monitor.")
+    st.stop()
 
-# Estado de la sesión (RF-15): se decide según haya eventos o no
+# Estado de la sesión (RF-15): todo viene de la base de datos
 st.markdown("### Estado de la sesión")
-st.write(f"Conductor: {config.ALIAS_CONDUCTOR} · Vehículo: {config.ALIAS_VEHICULO}")
+col_a, col_b, col_c = st.columns(3)
 
-# Si no hay eventos, avisa en vez de mostrar indicadores vacíos
-if tabla.empty:
-    st.info("Aún no hay eventos registrados.")
+# En curso o finalizada, según tenga hora de fin
+col_a.metric("Estado", resumen["estado"].capitalize())
+
+# Hora de inicio de la sesión
+col_b.metric("Inicio", resumen["inicio"])
+
+# Nivel más alto alcanzado; sin notificaciones se muestra "Ninguno"
+col_c.metric("Nivel más alto", resumen["nivel_maximo"] or "Ninguno")
+
+# Si no hay eventos cerrados, avisa en vez de mostrar indicadores vacíos
+if resumen["total_eventos"] == 0:
+    st.info("Aún no hay eventos registrados en esta sesión.")
 else:
-    # Indicadores (RF-16): todos se calculan a partir de la tabla
+    # Indicadores (RF-16): los calcula database.obtener_resumen
     st.markdown("### Indicadores")
     col1, col2, col3, col4 = st.columns(4)
 
-    # Número de eventos = cantidad de filas
-    col1.metric("Eventos", len(tabla))
+    # Número de eventos de la sesión
+    col1.metric("Eventos", resumen["total_eventos"])
 
     # Duración promedio de los eventos
-    col2.metric("Duración promedio", f"{tabla['duracion_s'].mean():.2f} s")
+    col2.metric("Duración promedio", f"{resumen['duracion_promedio']:.2f} s")
 
     # Duración máxima de los eventos
-    col3.metric("Duración máxima", f"{tabla['duracion_s'].max():.2f} s")
+    col3.metric("Duración máxima", f"{resumen['duracion_maxima']:.2f} s")
 
     # EAR más bajo de toda la sesión
-    col4.metric("EAR mínimo", f"{tabla['ear_minimo'].min():.3f}")
+    col4.metric("EAR mínimo", f"{resumen['ear_minimo']:.3f}")
 
-    # Historial de eventos (RF-17), ordenado por hora
+    # Historial de eventos (RF-17), ya ordenado por hora desde la base de datos
     st.markdown("### Historial de eventos")
-    # Copia de la tabla con nombres de columna en español (RNF-06)
-    tabla_vista = tabla.sort_values("hora").rename(
+
+    # Convierte la lista de eventos en tabla con nombres de columna en español (RNF-06)
+    tabla_vista = pd.DataFrame(resumen["eventos"]).rename(
         columns={
             "hora": "Hora",
             "duracion_s": "Duración (s)",
