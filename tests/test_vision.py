@@ -32,3 +32,14 @@ def test_ear_rechaza_cantidad_incorrecta_de_puntos():
     # Con 3 puntos en lugar de 6, la función debe avisar con un ValueError
     with pytest.raises(ValueError):
         calcular_ear([(0, 0), (1, 1), (2, 2)])
+
+
+def test_analizar_cuadro_sin_rostro():
+    # Importa NumPy y la función solo en esta prueba (usa MediaPipe y el modelo)
+    import numpy as np
+    from vision import analizar_cuadro
+    # Imagen negra de 640 x 480 píxeles: no contiene ningún rostro
+    imagen_vacia = np.zeros((480, 640, 3), dtype=np.uint8)
+    resultado = analizar_cuadro(imagen_vacia)
+    # Debe indicar que no hay rostro, sin EAR ni puntos (RF-04)
+    assert resultado == {"rostro": False, "ear": None, "puntos_ojos": []}

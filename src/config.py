@@ -20,6 +20,9 @@ RUTA_BD = RAIZ / "data" / "somnus.db"
 # Sonido de la alarma de nivel 1
 RUTA_ALARMA = RAIZ / "assets" / "alarma.wav"
 
+# Modelo de MediaPipe para detectar los puntos del rostro (D-2)
+RUTA_MODELO_FACIAL = RAIZ / "assets" / "face_landmarker.task"
+
 # ------------------------------------------------------------------
 # Detección (RN-01, RN-02)
 # ------------------------------------------------------------------
