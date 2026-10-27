@@ -66,3 +66,44 @@
 - Hallazgo (issue #15): el umbral de 0.21 genera falsas alarmas al mirar hacia abajo (0.174 en mi PC y 0.101 en el de Lorena). La franja útil está entre 0.048 y 0.101 (≈ 0.07–0.08), con poco margen. Alternativa a evaluar: blendshapes de MediaPipe (eyeBlink y eyeLookDown).
 - Pendiente: Sebastián repite la medición del EAR con ojos cerrados (su 0.40 fue un error de lectura). Publicar `v0.0.1` y cerrar el Sprint 0.
 - Siguiente: issue #12, `monitor.py`.
+
+
+## Día 2 — 2026-10-25 · Lorena (B)
+- Hecho: issue #7, `database.py` con las tablas `sesion`, `evento` y `notificacion` (docs/04), y las funciones `crear_tablas`, `crear_sesion`, `cerrar_sesion`, `registrar_evento` y `cerrar_evento`. Consultas parametrizadas y `PRAGMA foreign_keys = ON`.
+- Hecho: `tests/test_database.py` con PT-12, PT-13 y una prueba que confirma que no se puede guardar un evento de una sesión inexistente. pytest: 17 passed.
+- Hallazgo: al pegar código en VS Code se puede perder la sangría (IndentationError); se corrige seleccionando las líneas y usando Tab.
+- Siguiente: issue #9, `datos_demo.py` y `obtener_resumen` para que Sebastián conecte el panel (#11).
+
+
+## Día 3 — 2026-10-26 · Lorena (B)
+- Hecho: issue #9, `obtener_resumen` (estado, inicio, fin, total de eventos, duración promedio y máxima, EAR mínimo, nivel más alto e historial ordenado por hora) y `obtener_ultima_sesion` para que el panel sepa qué sesión mostrar.
+- Hecho: `scripts/datos_demo.py` llena `data/somnus.db` con la sesión y los 4 eventos de docs/05 con sus notificaciones. Resultado: 4 eventos, promedio 2.53 s, máximo 3.05 s, EAR mínimo 0.128, nivel N3.
+- Hecho: se adelantó `registrar_notificacion` del issue #13, porque la demo la necesita para el nivel N3. Pruebas PT-14, PT-15 y PT-16. pytest: 21 passed.
+- Siguiente: Sebastián conecta el panel con `obtener_resumen` (#11). Luego, issue #8, `alerts.py` (N2 y N3).
+
+
+## Día 3 (cont.) — 2026-10-26 · Lorena (B)
+- Hecho: issue #8, `alerts.py` con `evaluar_nivel`: N2 con 3 eventos en 5 minutos (RN-05), N3 con un evento nuevo dentro de los 5 minutos siguientes a una N2 (RN-06) y enfriamiento de 5 minutos por nivel (RN-07). N3 se evalúa antes que N2. Los parámetros se leen de `config.py`.
+- Hecho: `tests/test_alerts.py` con PT-06 a PT-11; PT-10 reproduce el ejemplo de docs/05 (N2 en el evento 3 y N3 en el evento 4). pytest: 27 passed.
+- Nota para el monitor (#13): `evaluar_nivel` recibe las horas de inicio de los eventos como `datetime` (incluido el nuevo) y las notificaciones como tuplas `(nivel, fecha)`.
+- Siguiente: issue #13, conectar las alertas al monitor con Liseth (registrar N2 y N3 con `registrar_notificacion`).
+
+
+## Día 3 (cont. 2) — 2026-10-26 · Lorena (B)
+- Hecho (avance del issue #13): `alerts.contenido_llamada()` y `alerts.contenido_correo(fecha_hora, ear_minimo, duracion_s)` con la plantilla de docs/05 y alias ficticios.
+- Hecho: `database.obtener_historial_alertas(ruta_bd, sesion_id)` entrega al monitor los eventos y las N2/N3 ya convertidos a `datetime`, listos para `alerts.evaluar_nivel`. `obtener_resumen` ahora incluye `notificaciones` (fecha, nivel, tipo, contenido, estado) para el panel (#14).
+- Hecho: `datos_demo.py` guarda la llamada y el correo reales (6 notificaciones). pytest: 31 passed.
+- Pendiente: conectar en `monitor.py` (Liseth, #12) el llamado a `evaluar_nivel` y `registrar_notificacion`; con eso se cierra el #13.
+- Siguiente: issue #16 (pruebas de escalamiento) cuando el monitor funcione.
+
+## Día 2 — 2026-10-26 · Sebastián (C)
+- Hecho: issue #11, `panel.py` lee la última sesión con `database.obtener_ultima_sesion` y los indicadores con `database.obtener_resumen`. Muestra estado, inicio y nivel más alto de la sesión, los cuatro indicadores y el historial. Con `datos_demo.py` da 4 eventos, 2.53 s, 3.05 s y 0.128. PR #45; pytest: 31 passed.
+- Hecho (avance del issue #17): columnas en español y decimales fijos en el historial; el cartel de datos de ejemplo ya no existe.
+- Pendiente: el PR #45 lo fusioné yo con la regla D-15; falta que otra persona lo revise. Issue #14 (tarjetas de la llamada y el correo simulados y actualización) y PA-06 completo (#17).
+- Siguiente: issue #14 con `resumen["notificaciones"]`.
+
+## Día 2 (cont.) — 2026-10-26 · Sebastián (C)
+- Hecho: issue #14, `panel.py` muestra la tarjeta de llamada simulada (N2), la vista previa del correo con estado "Pendiente de verificación" (N3) y el botón Actualizar con la hora de la última lectura. Las tarjetas leen `resumen["notificaciones"]`. PR #47; pytest: 31 passed.
+- Hecho: repetí el EAR con ojos cerrados en mi PC: 0.039 a 30 FPS, por debajo del umbral de 0.21 (comentado en el issue #3).
+- Pendiente: el #14 sigue abierto hasta que PA-04 y PA-05 pasen con el monitor (#12) y la conexión de alertas (#13). Los PR #45 y #47 los fusioné yo con la regla D-15; falta que otra persona los revise. PA-06 completo (#17) tras una revisión final de todas las pantallas.
+- Siguiente: revisión de textos y aviso de prototipo (#17) y README final con guion de la demo (#21).
