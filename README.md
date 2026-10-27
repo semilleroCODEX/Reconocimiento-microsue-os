@@ -76,10 +76,10 @@ Monitor con cámara (`python src/monitor.py`): en desarrollo, todavía no dispon
 ## Rendimiento medido
 Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: ≥ 15 FPS.
 
-| Equipo | FPS promedio | Cuadros con rostro |
+| Equipo | .venv\Scripts\activate promedio | Cuadros con rostro |
 |---|---|---|
 | Sebastián (Windows, Python 3.12.10) | 28.0 y 29.3 (dos corridas) | 100 % |
-| Liseth | 27 a 28 | 100 % |
+| Liseth (Windows, Python 3.12.10, PC de la demo) | 28.5 (corrida de 71 s) | 97 % |
 | Lorena (Windows, Python 3.12.10) | 25.3 (29 a 30 en vivo) | 85 % (se tapó la cara en algunos momentos) |
 
 ## Limitaciones
