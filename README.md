@@ -5,7 +5,7 @@ Prototipo académico que detecta cierres oculares prolongados compatibles con un
 > **Aviso:** SOMNUS AI es un prototipo académico. No diagnostica somnolencia, no está certificado como sistema de seguridad vehicular y **no debe probarse mientras se conduce**.
 
 ## Estado
-**Sprint 1 — Piezas solas (en curso).** Documentación aprobada, prueba de humo con MediaPipe superada y panel con indicadores calculados (aún con datos de ejemplo). El monitor, las alertas y la base de datos se integran en el Sprint 2.
+**Sprint 2 — Integración (en curso).** Documentación aprobada, prueba de humo con MediaPipe superada y panel funcionando con datos reales de la base de datos: estado de la sesión, indicadores, historial, llamada simulada (N2), correo simulado (N3) y botón "Actualizar". Las alertas (`alerts.py`) y la base de datos (`database.py`) están implementadas y probadas (31 pruebas automáticas pasan). El monitor (`monitor.py`) está en desarrollo.
 
 ## Equipo
 | Integrante | Frente | Rol |
@@ -46,7 +46,15 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 Si PowerShell bloquea la activación: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
 Si `py` no se reconoce, instala Python 3.12 desde python.org marcando "Add python.exe to PATH" y "py launcher". El proyecto usa **Python 3.12** en los tres equipos (decisión D-7).
+
+### Modelo de MediaPipe
+El monitor necesita el archivo `face_landmarker.task` en la carpeta `scripts/`. Pesa varios MB y **no se sube a GitHub**: se descarga una sola vez.
+```
+curl.exe -L -o scripts\face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+```
+Si la red bloquea la descarga, abre ese enlace en el navegador y guarda el archivo en `scripts/`.
 
 ## Ejecución
 ```
