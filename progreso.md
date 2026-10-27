@@ -107,3 +107,9 @@
 - Hecho: repetí el EAR con ojos cerrados en mi PC: 0.039 a 30 FPS, por debajo del umbral de 0.21 (comentado en el issue #3).
 - Pendiente: el #14 sigue abierto hasta que PA-04 y PA-05 pasen con el monitor (#12) y la conexión de alertas (#13). Los PR #45 y #47 los fusioné yo con la regla D-15; falta que otra persona los revise. PA-06 completo (#17) tras una revisión final de todas las pantallas.
 - Siguiente: revisión de textos y aviso de prototipo (#17) y README final con guion de la demo (#21).
+
+## Día 3 — 2026-10-27 · Sebastián (C)
+- Hecho: issue #21, README actualizado con el estado real, la descarga de `face_landmarker.task`, la ejecución del panel con `datos_demo.py` y los FPS de los tres equipos; guion de la demo en `docs/10_guion_de_la_demo.md` (5 a 7 minutos, con plan B si el monitor no funciona), enlazado desde el README y el índice. PR #48; pytest: 31 passed.
+- Hecho: revisión de integración de `main` (regla D-15): no hay PR abiertos, 31 pruebas pasan y el panel se verificó desde `main` con una sesión nueva de `datos_demo.py`.
+- Pendiente: que otra persona revise los PR #45 y #47 y confirme PA-06 (#17). El README y el guion se actualizan cuando `monitor.py` esté integrado (#12 y #13); PA-04 y PA-05 completos dependen de eso.
+- Siguiente: probar el panel con el monitor cuando Liseth lo termine y cerrar los issues #11, #14, #17 y #21 con las revisiones.
