@@ -57,11 +57,20 @@ curl.exe -L -o scripts\face_landmarker.task https://storage.googleapis.com/media
 Si la red bloquea la descarga, abre ese enlace en el navegador y guarda el archivo en `scripts/`.
 
 ## Ejecución
+
+Para ver el panel con datos de demostración (no necesita cámara ni monitor):
 ```
-streamlit run src/panel.py     # panel
-python src/monitor.py          # monitor (disponible desde el día 4)
-pytest                         # pruebas
+python scripts/datos_demo.py   # crea una sesión de ejemplo en data/somnus.db
+streamlit run src/panel.py     # abre el panel en el navegador (localhost:8501)
 ```
+Cada vez que se ejecuta `datos_demo.py` se crea una sesión nueva, y el panel muestra la más reciente. Con el botón "Actualizar" vuelve a leer la base de datos.
+
+Pruebas automáticas:
+```
+pytest                         # hoy: 31 pruebas
+```
+
+Monitor con cámara (`python src/monitor.py`): en desarrollo, todavía no disponible.
 
 ## Rendimiento medido
 Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: ≥ 15 FPS.
