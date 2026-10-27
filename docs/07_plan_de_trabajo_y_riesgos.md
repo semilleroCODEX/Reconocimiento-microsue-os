@@ -47,7 +47,7 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 | ID | Decisión propuesta | Alternativa | Estado |
 |---|---|---|---|
 | D-1 | Nombre: **SOMNUS AI**. | AMS-AI | **Aprobada** |
-| D-2 | Motor de visión: se decide con una **prueba de humo comparativa** entre MediaPipe y dlib-bin (≥ 15 FPS en los 3 PC). Si ambos cumplen, MediaPipe, para no depender del modelo de 100 MB. | — | **En evaluación** (día 1) |
+| D-2 | Motor de visión: **MediaPipe 1.1.1** (FaceLandmarker en modo video), elegido tras la prueba de humo comparativa. Los 3 PC superan los 15 FPS (de 25.3 a 29.3). dlib-bin también funcionó (22 FPS), pero con poco margen entre mirar hacia abajo y ojos cerrados, y su modelo tiene licencia no comercial. | dlib-bin | **Aprobada** (25/10/2026) |
 | D-3 | Arquitectura **monitor (OpenCV) + panel (Streamlit)** comunicados por SQLite. | Todo dentro de Streamlit | **Aprobada** |
 | D-4 | N2 y N3 **simulados** en pantalla con datos ficticios. | — | **Aprobada** (23/10/2026) |
 | D-5 | Umbrales por defecto de `05`, calibrables el día 5. | Otros valores | **Aprobada** |
@@ -56,6 +56,7 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 | D-8 | Asignación de frentes y roles (sección 6). | Otra asignación | **Aprobada** |
 | D-9 | Alcance congelado tras la aprobación: ideas nuevas a la hoja de ruta. | — | **Aprobada** |
 | D-15 | Durante esta semana, cada integrante fusiona sus propios PR cuando las pruebas pasan; la revisión es posterior y no bloquea. | Revisión previa obligatoria | **Aprobada** (dueña del producto) |
+| D-16 | La demostración final se hará en el PC de Liseth Roa: es quien presenta el monitor en vivo y su PC ya está medido (27–28 FPS). | Otro PC del equipo | **Aprobada** (dueña del producto, 25/10/2026) |
 
 ## 6. Asignación de frentes y roles
 | Frente | Integrante | Rol transversal |
@@ -69,3 +70,5 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 - **Lorena · Alertas y datos:** las reglas de niveles y la base de datos son el corazón verificable del sistema; el rol de calidad encaja con su frente, que concentra la mayoría de pruebas automatizadas.
 - **Sebastián · Panel:** trabaja sobre la interfaz que el equipo ya construyó y, al consumir los datos de A y B, es quien mejor ve cómo encajan las piezas; por eso asume la integración.
 - **Repositorio y tablero:** los crea Liseth, que ya montó el repositorio de EduData con este método, e invita a Lorena y Sebastián. Luego asigna los *issues* a cada responsable.
+
+
