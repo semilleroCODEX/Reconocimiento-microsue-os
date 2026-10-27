@@ -23,3 +23,9 @@ data/*.db
 
 # Claves y configuración privada
 .env
+
+# Mediciones de calibración (issue #15): se quedan en cada PC
+data/*.csv
+
+# Copia del modelo que usa prueba_humo.py; el monitor usa la de assets/
+scripts/*.task
