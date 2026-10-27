@@ -113,3 +113,12 @@
 - Hecho: revisión de integración de `main` (regla D-15): no hay PR abiertos, 31 pruebas pasan y el panel se verificó desde `main` con una sesión nueva de `datos_demo.py`.
 - Pendiente: que otra persona revise los PR #45 y #47 y confirme PA-06 (#17). El README y el guion se actualizan cuando `monitor.py` esté integrado (#12 y #13); PA-04 y PA-05 completos dependen de eso.
 - Siguiente: probar el panel con el monitor cuando Liseth lo termine y cerrar los issues #11, #14, #17 y #21 con las revisiones.
+
+## Día 2 (cont.) — 2026-10-27 · Liseth (A)
+- Hecho (avance del issue #12): `monitor.py` con ventana, EAR, estado del ojo (abierto, cierre en curso, evento, sin rostro) y FPS. Contorno de los ojos con el color del estado, marco rojo durante un evento, salida con q o con la X y FPS promedio al salir (PA-08). `tests/test_monitor.py` con 5 pruebas sin cámara (`describir_estado` y `ContadorFPS`). PR #51; pytest: 36 passed.
+- Hallazgo: con OpenCV 5 un texto más grueso también es más ancho, así que el borde hecho con una segunda copia del texto se desalineaba. Se reemplazó por una franja oscura semitransparente.
+- Hallazgo: con poca luz los FPS bajan (18–22, frente a unos 30 con buena luz). El promedio del monitor incluye la carga del modelo. PA-08 se debe medir con buena luz.
+- Hecho (avance del issue #15): `scripts/medir_ojos.py`, medición guiada de EAR y blendshapes (eyeBlink y eyeLookDown) de frente, mirando abajo y con ojos cerrados. Guarda solo números en `data/` (D-6).
+- Hallazgo (issue #15): medición en mi PC con buena luz y con poca luz (solo la pantalla). Simulando el temporizador con los cuadros reales: con EAR 0.21, mirar abajo da un evento de 10 s en las dos luces. Funcionan EAR 0.040–0.060 (ventana angosta y fuera del rango de `test_config.py`) y parpadeo (eyeBlink) 0.60–0.70, con unas dos veces más margen. eyeLookDown no sirve: con los ojos cerrados también da alto. Propuesta provisional: parpadeo > 0.65.
+- Pendiente: mediciones de Lorena y Sebastián con buena luz y con poca luz. Revisión de los PR #51 y del de medición por Sebastián (D-15). Para cerrar el #12: sesión y eventos en la base de datos, alarma N1 y conexión de N2/N3 (#13). Menores: `prueba_humo.py` con `config.RUTA_MODELO_FACIAL`, ruta del modelo en `README.md` y `docs/10` (`assets/`, no `scripts/`), encabezado de la tabla de FPS del README y tabla de sprints.
+- Siguiente: con los datos de los tres PC, decidir la señal y el umbral del #15 (cambio de contrato en `docs/04` si se elige el parpadeo).
