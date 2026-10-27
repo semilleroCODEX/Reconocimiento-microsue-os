@@ -5,7 +5,7 @@ Prototipo académico que detecta cierres oculares prolongados compatibles con un
 > **Aviso:** SOMNUS AI es un prototipo académico. No diagnostica somnolencia, no está certificado como sistema de seguridad vehicular y **no debe probarse mientras se conduce**.
 
 ## Estado
-**Sprint 1 — Piezas solas (en curso).** Documentación aprobada, prueba de humo con MediaPipe superada y panel con indicadores calculados (aún con datos de ejemplo). El monitor, las alertas y la base de datos se integran en el Sprint 2.
+**Sprint 2 — Integración (en curso).** Documentación aprobada, prueba de humo con MediaPipe superada y panel funcionando con datos reales de la base de datos: estado de la sesión, indicadores, historial, llamada simulada (N2), correo simulado (N3) y botón "Actualizar". Las alertas (`alerts.py`) y la base de datos (`database.py`) están implementadas y probadas (31 pruebas automáticas pasan). El monitor (`monitor.py`) está en desarrollo.
 
 ## Equipo
 | Integrante | Frente | Rol |
@@ -20,6 +20,8 @@ El sistema tiene dos programas que se comunican mediante una base de datos SQLit
 2. **Panel** (`src/panel.py`): aplicación de Streamlit con el estado de la sesión, el historial, las estadísticas y las notificaciones simuladas de nivel 2 y 3.
 
 Detalles en `docs/04_arquitectura_y_datos.md` y `docs/05_reglas_de_alertas.md`.
+
+Para presentar el proyecto, ver el guion de la demo en `docs/10_guion_de_la_demo.md`.
 
 ## Estructura
 ```
@@ -46,14 +48,30 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 Si PowerShell bloquea la activación: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
 Si `py` no se reconoce, instala Python 3.12 desde python.org marcando "Add python.exe to PATH" y "py launcher". El proyecto usa **Python 3.12** en los tres equipos (decisión D-7).
 
+### Modelo de MediaPipe
+El monitor necesita el archivo `face_landmarker.task` en la carpeta `scripts/`. Pesa varios MB y **no se sube a GitHub**: se descarga una sola vez.
+```
+curl.exe -L -o scripts\face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+```
+Si la red bloquea la descarga, abre ese enlace en el navegador y guarda el archivo en `scripts/`.
+
 ## Ejecución
+Para ver el panel con datos de demostración (no necesita cámara ni monitor):
 ```
-streamlit run src/panel.py     # panel
-python src/monitor.py          # monitor (disponible desde el día 4)
-pytest                         # pruebas
+python scripts/datos_demo.py   # crea una sesión de ejemplo en data/somnus.db
+streamlit run src/panel.py     # abre el panel en el navegador (localhost:8501)
 ```
+Cada vez que se ejecuta `datos_demo.py` se crea una sesión nueva, y el panel muestra la más reciente. Con el botón "Actualizar" vuelve a leer la base de datos.
+
+Pruebas automáticas:
+```
+pytest                         # hoy: 31 pruebas
+```
+
+Monitor con cámara (`python src/monitor.py`): en desarrollo, todavía no disponible.
 
 ## Rendimiento medido
 Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: ≥ 15 FPS.
