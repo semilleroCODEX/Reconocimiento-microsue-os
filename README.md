@@ -21,6 +21,8 @@ El sistema tiene dos programas que se comunican mediante una base de datos SQLit
 
 Detalles en `docs/04_arquitectura_y_datos.md` y `docs/05_reglas_de_alertas.md`.
 
+Para presentar el proyecto, ver el guion de la demo en `docs/10_guion_de_la_demo.md`.
+
 ## Estructura
 ```
 somnus-ai/
@@ -57,7 +59,6 @@ curl.exe -L -o scripts\face_landmarker.task https://storage.googleapis.com/media
 Si la red bloquea la descarga, abre ese enlace en el navegador y guarda el archivo en `scripts/`.
 
 ## Ejecución
-
 Para ver el panel con datos de demostración (no necesita cámara ni monitor):
 ```
 python scripts/datos_demo.py   # crea una sesión de ejemplo en data/somnus.db

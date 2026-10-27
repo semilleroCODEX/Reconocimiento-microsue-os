@@ -17,6 +17,7 @@
 | 7 | `07_plan_de_trabajo_y_riesgos.md` | Plan día a día, división por persona, riesgos y decisiones por aprobar | 10 min |
 | 8 | `08_gestion_del_equipo.md` | Roles, flujo de Git en equipo, reglas y plantillas | 10 min |
 | 9 | `09_hoja_de_ruta.md` | Lo que queda para después del MVP | 3 min |
+| 10 | `10_guion_de_la_demo.md` | Guion de la demo de 5 a 7 minutos, con plan B si el monitor no funciona | 3 min |
 
 **Revisión sugerida:** cada integrante lee todo el día 1 (≈ 1 hora). En la reunión de arranque de 30 minutos el equipo conoce las decisiones aprobadas (`07`, sección 5) y asigna los frentes A y B.
 
