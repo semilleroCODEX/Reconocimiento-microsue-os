@@ -46,3 +46,68 @@ def test_fps_sin_tiempo_suficiente_es_cero():
     # Un solo cuadro: todavía no hay nada que medir
     assert contador.actualizar(0.0) == 0.0
     assert contador.promedio() == 0.0
+
+
+# ------------------------------------------------------------------
+# RegistroSesion: base de datos, alarma N1 y escalamiento N2/N3 (#12, #13)
+# ------------------------------------------------------------------
+
+from datetime import datetime, timedelta
+
+import database
+from monitor import RegistroSesion
+
+
+def nuevo_registro(tmp_path):
+    # Registro sobre una base temporal y una alarma falsa que solo cuenta cuántas veces sonó
+    sonidos = []
+    registro = RegistroSesion(tmp_path / "prueba.db", sonar=lambda: sonidos.append(1))
+    return registro, sonidos
+
+
+def niveles(registro):
+    # Niveles de las notificaciones guardadas, en orden
+    resumen = database.obtener_resumen(registro.ruta_bd, registro.sesion_id)
+    return [n["nivel"] for n in resumen["notificaciones"]]
+
+
+def test_evento_suena_n1_una_vez_y_se_cierra_con_sus_datos(tmp_path):
+    registro, sonidos = nuevo_registro(tmp_path)
+    # Un evento sin escalamiento
+    assert registro.evento_nuevo(datetime.now()) is None
+    registro.evento_terminado(3.04, 0.031)
+    # La alarma sonó una vez y quedó registrada como N1 (RF-08, RN-04)
+    assert sonidos == [1]
+    assert niveles(registro) == ["N1"]
+    # El evento guardó su duración y su EAR mínimo (RF-07)
+    resumen = database.obtener_resumen(registro.ruta_bd, registro.sesion_id)
+    assert resumen["eventos"][0]["duracion_s"] == 3.04
+    assert resumen["eventos"][0]["ear_minimo"] == 0.031
+
+
+def test_tercer_evento_da_n2_y_cuarto_da_n3_al_cerrarse(tmp_path):
+    registro, _ = nuevo_registro(tmp_path)
+    base = datetime.now()
+    # Tres eventos en 2 minutos: el tercero escala a N2 (RN-05)
+    resultados = []
+    for minuto in (0, 1, 2):
+        resultados.append(registro.evento_nuevo(base + timedelta(minutes=minuto)))
+        registro.evento_terminado(2.5, 0.04)
+    assert resultados == [None, None, "N2"]
+
+    # Un cuarto evento dentro de los 5 minutos siguientes a la N2: N3 (RN-06)
+    assert registro.evento_nuevo(base + timedelta(minutes=3)) == "N3"
+    # El correo espera a que el evento termine, para llevar la duración y el EAR finales
+    assert "N3" not in niveles(registro)
+    registro.evento_terminado(4.2, 0.02)
+    assert niveles(registro) == ["N1", "N1", "N1", "N2", "N1", "N3"]
+    correo = database.obtener_resumen(registro.ruta_bd, registro.sesion_id)["notificaciones"][-1]
+    assert "Duración de ojos cerrados: 4.20 s" in correo["contenido"]
+    assert correo["estado"] == "pendiente_verificacion"
+
+
+def test_cerrar_deja_la_sesion_finalizada(tmp_path):
+    registro, _ = nuevo_registro(tmp_path)
+    registro.cerrar()
+    # El panel la mostrará como finalizada (CU-07)
+    assert database.obtener_resumen(registro.ruta_bd, registro.sesion_id)["estado"] == "finalizada"

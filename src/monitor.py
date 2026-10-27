@@ -4,20 +4,28 @@ Responsable: Liseth Roa (frente A).
 Ejecución: python src/monitor.py
 Flujo: docs/03_casos_de_uso.md, actividad 1.
 
-Avance del issue #12 (día 2): ventana con EAR, estado del ojo y FPS.
-Pendiente (día 4): sesión y eventos en la base de datos, alarma N1 y N2/N3 (#13).
+Issue #12: ventana con EAR, estado del ojo y FPS; sesión y eventos en la base de datos;
+alarma N1 y escalamiento N2/N3 con alerts.py (#13).
 """
 
+# threading: el pitido de respaldo suena sin congelar el video
+import threading
 # time: reloj monotónico para el temporizador y los FPS
 import time
+# datetime: hora real de los eventos para la base de datos
+from datetime import datetime, timedelta
 
 # OpenCV: cámara, ventana y dibujo
 import cv2
 # NumPy: convierte los puntos de los ojos a enteros para dibujarlos
 import numpy as np
 
+# Reglas N2/N3 y textos de la llamada y el correo simulados (frente B)
+import alerts
 # Umbrales, índice de cámara y rutas del proyecto
 import config
+# Sesiones, eventos y notificaciones en SQLite (frente B)
+import database
 # Detección del rostro y cálculo del EAR
 import vision
 # Duración de los cierres oculares
@@ -124,8 +132,8 @@ def _escribir(cuadro, texto, posicion, color, escala=0.7, grosor=2):
     cv2.putText(cuadro, texto, posicion, cv2.FONT_HERSHEY_SIMPLEX, escala, color, grosor, cv2.LINE_AA)
 
 
-def dibujar(cuadro, analisis, texto_estado, color_estado, fps):
-    """Dibuja los ojos, el EAR, el estado, los FPS y la ayuda sobre el cuadro (modifica el cuadro)."""
+def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None):
+    """Dibuja los ojos, el EAR, el estado, los FPS, el último aviso y la ayuda (modifica el cuadro)."""
     # Tamaño del cuadro para ubicar los textos
     alto, ancho = cuadro.shape[:2]
 
@@ -141,6 +149,10 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps):
     # Estado del ojo debajo del EAR
     _escribir(cuadro, texto_estado, (15, 70), color_estado)
 
+    # Último aviso de alerta (N1, N2 o N3), debajo del estado
+    if aviso:
+        _escribir(cuadro, aviso, (15, 105), NARANJA, escala=0.6)
+
     # FPS en la esquina superior derecha
     texto_fps = f"FPS: {fps:.1f}"
     (ancho_texto, _), _ = cv2.getTextSize(texto_fps, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
@@ -155,15 +167,102 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps):
         cv2.rectangle(cuadro, (0, 0), (ancho - 1, alto - 1), ROJO, 8)
 
 
-def main():
-    """Abre la cámara, analiza cada cuadro y muestra EAR, estado y FPS hasta que se presione q.
+# Texto de la notificación N1, el mismo que usa datos_demo.py
+TEXTO_N1 = "Alarma sonora en el monitor"
 
-    Pasos pendientes (día 4, #12 y #13):
-    1. Crear la sesión en la base de datos al iniciar.
-    2. Ante un evento nuevo: alarma N1, registrar_evento y evaluar N2/N3 con alerts.
-    3. Al terminar un evento: cerrar_evento con su duración y EAR mínimo.
-    4. Al salir: cerrar_sesion.
+# Segundos que el último aviso de alerta queda en pantalla
+SEGUNDOS_AVISO = 6
+
+
+def sonar_alarma():
+    """Alarma N1 sin congelar el video: assets/alarma.wav si existe; si no, un pitido de respaldo."""
+    try:
+        # winsound solo existe en Windows
+        import winsound
+    except ImportError:
+        # En otros sistemas, el carácter de campana de la consola
+        print("\a", end="", flush=True)
+        return
+    if config.RUTA_ALARMA.exists():
+        # SND_ASYNC: suena en segundo plano mientras el monitor sigue leyendo cuadros
+        winsound.PlaySound(str(config.RUTA_ALARMA), winsound.SND_FILENAME | winsound.SND_ASYNC)
+    else:
+        # Respaldo: Beep bloquea, así que suena en un hilo aparte
+        threading.Thread(target=winsound.Beep, args=(1500, 800), daemon=True).start()
+
+
+class RegistroSesion:
+    """Guarda la sesión, los eventos y las notificaciones del monitor (flujo de docs/03, actividades 1 y 2).
+
+    Recibe la ruta de la base de datos y la función de la alarma para poder probarse sin cámara.
     """
+
+    def __init__(self, ruta_bd, sonar=sonar_alarma):
+        # Ruta de la base de datos y función que hace sonar la alarma N1
+        self.ruta_bd = ruta_bd
+        self.sonar = sonar
+        # Crea las tablas si no existen y abre una sesión con los alias y umbrales de config.py (RF-01)
+        database.crear_tablas(ruta_bd)
+        self.sesion_id = database.crear_sesion(
+            ruta_bd, config.ALIAS_CONDUCTOR, config.ALIAS_VEHICULO,
+            config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS, "camara",
+        )
+        # Evento en curso: id, hora de inicio y si su N3 espera el cierre del evento
+        self.evento_id = None
+        self.inicio_evento = None
+        self.n3_pendiente = False
+
+    def evento_nuevo(self, inicio):
+        """Registra el evento, hace sonar N1 y evalúa N2/N3. Devuelve "N2", "N3" o None.
+
+        Entrada: inicio (datetime), la hora real en que se cerraron los ojos.
+        """
+        # La base de datos guarda la hora con segundos enteros (docs/04, sección 5)
+        self.inicio_evento = inicio.replace(microsecond=0)
+        self.evento_id = database.registrar_evento(
+            self.ruta_bd, self.sesion_id, f"{self.inicio_evento:%Y-%m-%d %H:%M:%S}"
+        )
+        # N1: alarma sonora, una sola vez por evento (RF-08, RN-04)
+        self.sonar()
+        database.registrar_notificacion(self.ruta_bd, self.evento_id, "N1", "alarma", TEXTO_N1, "emitida")
+
+        # N2/N3: eventos de la sesión (incluido el nuevo) y N2/N3 ya emitidas (RF-10, RF-11)
+        eventos, notificaciones = database.obtener_historial_alertas(self.ruta_bd, self.sesion_id)
+        nivel = alerts.evaluar_nivel(eventos, notificaciones, self.inicio_evento)
+        if nivel == "N2":
+            # La llamada simulada se registra de inmediato
+            database.registrar_notificacion(
+                self.ruta_bd, self.evento_id, "N2", "llamada_simulada", alerts.contenido_llamada(), "emitida"
+            )
+        elif nivel == "N3":
+            # El correo lleva la duración y el EAR mínimo finales: se registra al cerrar el evento
+            self.n3_pendiente = True
+        return nivel
+
+    def evento_terminado(self, duracion, ear_minimo):
+        """Cierra el evento en curso y, si tenía N3 pendiente, registra el correo simulado."""
+        # Si no hay evento abierto, no hay nada que cerrar
+        if self.evento_id is None:
+            return
+        database.cerrar_evento(self.ruta_bd, self.evento_id, duracion, ear_minimo)
+        if self.n3_pendiente:
+            # Correo simulado al supervisor con la plantilla de docs/05; nunca se envía (D-4)
+            correo = alerts.contenido_correo(self.inicio_evento, ear_minimo, duracion)
+            database.registrar_notificacion(
+                self.ruta_bd, self.evento_id, "N3", "correo_simulado", correo, "pendiente_verificacion"
+            )
+        # Queda listo para el siguiente evento
+        self.evento_id = None
+        self.inicio_evento = None
+        self.n3_pendiente = False
+
+    def cerrar(self):
+        """Registra la hora de fin de la sesión (RF-01, CU-07)."""
+        database.cerrar_sesion(self.ruta_bd, self.sesion_id)
+
+
+def main():
+    """Abre la cámara, analiza cada cuadro, emite la alarma N1 y guarda los eventos hasta que se presione q."""
     # Abre la cámara configurada en config.py
     camara = cv2.VideoCapture(config.INDICE_CAMARA)
     if not camara.isOpened():
@@ -171,11 +270,21 @@ def main():
               "Revisa que no la esté usando otro programa (Teams, navegador).")
         return
 
-    # Temporizador con los umbrales del proyecto y contador de FPS
+    # Carga el modelo con un primer cuadro, para que esa espera no cuente en los FPS (PA-08)
+    leido, cuadro = camara.read()
+    if leido:
+        vision.analizar_cuadro(cuadro)
+
+    # Sesión en la base de datos, temporizador y contador de FPS
+    registro = RegistroSesion(config.RUTA_BD)
     temporizador = TemporizadorCierre(config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS)
     contador = ContadorFPS()
+    # Último aviso de alerta y hasta cuándo se muestra
+    aviso, aviso_hasta = None, 0.0
 
-    print("Monitor iniciado. Presiona q en la ventana para salir.")
+    if not config.RUTA_ALARMA.exists():
+        print(f"Aviso: no se encontró {config.RUTA_ALARMA}; la alarma N1 usará un pitido de respaldo.")
+    print(f"Monitor iniciado (sesión {registro.sesion_id}). Presiona q en la ventana para salir.")
     try:
         while True:
             # Lee un cuadro; si falla, la cámara se desconectó
@@ -194,17 +303,25 @@ def main():
             # Duración del cierre y avisos de evento
             resultado = temporizador.actualizar(analisis["ear"], ahora)
 
-            # Por ahora solo se informa en la consola (día 4: alarma N1 y base de datos)
+            # Evento nuevo: hora real de inicio = ahora menos lo que llevan cerrados los ojos
             if resultado["evento_nuevo"]:
-                print(f"Evento nuevo: ojos cerrados {resultado['duracion']:.2f} s")
+                inicio = datetime.now() - timedelta(seconds=resultado["duracion"])
+                nivel = registro.evento_nuevo(inicio)
+                aviso = {"N2": "N2: llamada simulada registrada",
+                         "N3": "N3: correo simulado al supervisor"}.get(nivel, "N1: alarma sonora")
+                aviso_hasta = ahora + SEGUNDOS_AVISO
+                print(f"Evento nuevo a las {inicio:%H:%M:%S}: N1" + (f" y {nivel}" if nivel else ""))
+
+            # Evento terminado: guarda su duración y su EAR mínimo
             if resultado["evento_terminado"] is not None:
                 fin = resultado["evento_terminado"]
+                registro.evento_terminado(fin["duracion"], fin["ear_minimo"])
                 print(f"Evento terminado: {fin['duracion']:.2f} s, EAR mínimo {fin['ear_minimo']:.3f}")
 
             # FPS, estado y dibujo
             fps = contador.actualizar(ahora)
             texto, color = describir_estado(analisis, resultado, config.UMBRAL_SEGUNDOS)
-            dibujar(cuadro, analisis, texto, color, fps)
+            dibujar(cuadro, analisis, texto, color, fps, aviso if ahora < aviso_hasta else None)
             cv2.imshow(NOMBRE_VENTANA, cuadro)
 
             # Sale con q (o Q) o al cerrar la ventana con la X
@@ -214,11 +331,17 @@ def main():
             if cv2.getWindowProperty(NOMBRE_VENTANA, cv2.WND_PROP_VISIBLE) < 1:
                 break
     finally:
-        # Libera la cámara y cierra la ventana aunque ocurra un error
+        # Si se sale con los ojos cerrados, cierra el evento en curso con la duración hasta ese momento
+        fin = temporizador.actualizar(None, time.monotonic())["evento_terminado"]
+        if fin is not None:
+            registro.evento_terminado(fin["duracion"], fin["ear_minimo"])
+        # Hora de fin de la sesión, cámara y ventana
+        registro.cerrar()
         camara.release()
         cv2.destroyAllWindows()
         # FPS promedio de la sesión, para comparar con PA-08
-        print(f"Monitor cerrado. FPS promedio de la sesión: {contador.promedio():.1f}")
+        print(f"Monitor cerrado. Sesión {registro.sesion_id} guardada. "
+              f"FPS promedio: {contador.promedio():.1f}")
 
 
 # Solo se ejecuta cuando el archivo se corre directamente
