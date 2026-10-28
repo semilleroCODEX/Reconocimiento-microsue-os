@@ -15,6 +15,8 @@ Con el ojo abierto el EAR suele estar alrededor de 0.25 a 0.35; al cerrarse cae 
 | Parámetro | Valor por defecto | Rango sugerido | Significado |
 |---|---|---|---|
 | `UMBRAL_EAR` | 0.21 | 0.15 – 0.30 | Por debajo, el ojo se considera cerrado. |
+| `SENAL_CIERRE` | `"parpadeo"` | `"parpadeo"` o `"ear"` | Señal que decide si el ojo está cerrado (D-17). |
+| `UMBRAL_PARPADEO` | 0.62 | 0.50 – 0.80 | Por encima, el ojo se considera cerrado. Calibrado el 27/10 (D-17). |
 | `UMBRAL_SEGUNDOS` | 2.0 | 1.0 – 3.0 | Duración mínima continua para registrar un evento. |
 | `EVENTOS_PARA_N2` | 3 | 2 – 5 | Eventos necesarios para la llamada simulada. |
 | `VENTANA_N2_MIN` | 5 | 3 – 15 | Ventana en minutos para contar eventos. |

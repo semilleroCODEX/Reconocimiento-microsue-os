@@ -142,8 +142,10 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None):
         puntos = np.asarray(ojo, dtype=np.int32).reshape(-1, 1, 2)
         cv2.polylines(cuadro, [puntos], isClosed=True, color=color_estado, thickness=1, lineType=cv2.LINE_AA)
 
-    # EAR con 3 decimales, o guiones si no hay rostro
+    # EAR con 3 decimales y, si existe, el parpadeo con 2; guiones si no hay rostro
     texto_ear = f"EAR: {analisis['ear']:.3f}" if analisis["ear"] is not None else "EAR: --"
+    if analisis.get("parpadeo") is not None:
+        texto_ear += f" | Parpadeo: {analisis['parpadeo']:.2f}"
     _escribir(cuadro, texto_ear, (15, 35), BLANCO)
 
     # Estado del ojo debajo del EAR
@@ -158,8 +160,12 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None):
     (ancho_texto, _), _ = cv2.getTextSize(texto_fps, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
     _escribir(cuadro, texto_fps, (ancho - ancho_texto - 15, 35), BLANCO)
 
-    # Umbrales en uso y ayuda en la parte de abajo (útil para calibrar, #15)
-    ayuda = f"Umbral EAR {config.UMBRAL_EAR:.2f} | {config.UMBRAL_SEGUNDOS:.1f} s | q para salir"
+    # Señal y umbral en uso, y ayuda en la parte de abajo (útil para calibrar, #15)
+    if config.SENAL_CIERRE == "parpadeo":
+        regla = f"Cerrado si parpadeo > {config.UMBRAL_PARPADEO:.2f}"
+    else:
+        regla = f"Cerrado si EAR < {config.UMBRAL_EAR:.2f}"
+    ayuda = f"{regla} | {config.UMBRAL_SEGUNDOS:.1f} s | q para salir"
     _escribir(cuadro, ayuda, (15, alto - 15), BLANCO, escala=0.5, grosor=1)
 
     # Marco rojo mientras hay un evento en curso
@@ -277,14 +283,18 @@ def main():
 
     # Sesión en la base de datos, temporizador y contador de FPS
     registro = RegistroSesion(config.RUTA_BD)
-    temporizador = TemporizadorCierre(config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS)
+    temporizador = TemporizadorCierre(
+        config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS,
+        senal=config.SENAL_CIERRE, umbral_parpadeo=config.UMBRAL_PARPADEO,
+    )
     contador = ContadorFPS()
     # Último aviso de alerta y hasta cuándo se muestra
     aviso, aviso_hasta = None, 0.0
 
     if not config.RUTA_ALARMA.exists():
         print(f"Aviso: no se encontró {config.RUTA_ALARMA}; la alarma N1 usará un pitido de respaldo.")
-    print(f"Monitor iniciado (sesión {registro.sesion_id}). Presiona q en la ventana para salir.")
+    print(f"Monitor iniciado (sesión {registro.sesion_id}, señal de cierre: {config.SENAL_CIERRE}). "
+          "Presiona q en la ventana para salir.")
     try:
         while True:
             # Lee un cuadro; si falla, la cámara se desconectó
@@ -301,7 +311,7 @@ def main():
             # Rostro, EAR y puntos de los ojos
             analisis = vision.analizar_cuadro(cuadro)
             # Duración del cierre y avisos de evento
-            resultado = temporizador.actualizar(analisis["ear"], ahora)
+            resultado = temporizador.actualizar(analisis["ear"], ahora, analisis["parpadeo"])
 
             # Evento nuevo: hora real de inicio = ahora menos lo que llevan cerrados los ojos
             if resultado["evento_nuevo"]:

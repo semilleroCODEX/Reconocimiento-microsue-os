@@ -68,3 +68,48 @@ def test_perder_el_rostro_durante_un_evento_lo_cierra():
     fin = t.actualizar(None, 2.6)
     # El evento se cierra con la duración hasta ese momento
     assert fin["evento_terminado"]["duracion"] == pytest.approx(2.6)
+
+
+# ------------------------------------------------------------------
+# Modo parpadeo (issue #15): valores típicos medidos el 27/10 en el PC de la demo
+# ------------------------------------------------------------------
+
+# Mirando hacia abajo con poca luz: EAR bajo, pero parpadeo moderado
+MIRANDO_ABAJO = {"ear": 0.08, "parpadeo": 0.55}
+# Ojos cerrados: EAR muy bajo y parpadeo alto
+OJOS_CERRADOS = {"ear": 0.02, "parpadeo": 0.74}
+
+
+def temporizador_parpadeo():
+    # Temporizador que decide el cierre con el parpadeo y el umbral calibrado (D-17)
+    return TemporizadorCierre(umbral_ear=0.21, umbral_segundos=2.0, senal="parpadeo", umbral_parpadeo=0.62)
+
+
+def eventos(t, valores, segundos=3.0):
+    # Repite los mismos valores un cuadro cada 0.1 s y cuenta los eventos nuevos
+    return sum(t.actualizar(valores["ear"], i / 10, valores["parpadeo"])["evento_nuevo"]
+               for i in range(int(segundos * 10) + 1))
+
+
+def test_mirar_abajo_da_falsa_alarma_con_ear_pero_no_con_parpadeo():
+    # Con el EAR 0.21 mirar abajo 3 s genera un evento (el problema del #15)
+    assert eventos(nuevo_temporizador(), MIRANDO_ABAJO) == 1
+    # Con el parpadeo no lo genera
+    assert eventos(temporizador_parpadeo(), MIRANDO_ABAJO) == 0
+
+
+def test_cierre_real_con_parpadeo_genera_evento_y_guarda_ear_minimo():
+    t = temporizador_parpadeo()
+    # Ojos cerrados 3 s: un solo evento
+    assert eventos(t, OJOS_CERRADOS) == 1
+    # Al abrir los ojos, el evento trae el EAR mínimo aunque la señal fuera el parpadeo
+    fin = t.actualizar(0.31, 3.2, 0.05)
+    assert fin["evento_terminado"]["ear_minimo"] == pytest.approx(0.02)
+
+
+def test_senal_desconocida_o_sin_umbral_da_error():
+    # Una señal mal escrita o el modo parpadeo sin umbral deben avisar al crear el temporizador
+    with pytest.raises(ValueError):
+        TemporizadorCierre(0.21, 2.0, senal="parpadeos")
+    with pytest.raises(ValueError):
+        TemporizadorCierre(0.21, 2.0, senal="parpadeo")

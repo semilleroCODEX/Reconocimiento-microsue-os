@@ -1,9 +1,10 @@
-"""Visión por computador: puntos de los ojos y cálculo del EAR.
+"""Visión por computador: puntos de los ojos, EAR y puntaje de parpadeo.
 
 Responsable: Liseth Roa (frente A).
 Contrato: docs/04_arquitectura_y_datos.md, sección 2.
 Reutiliza: eye_aspect_ratio de referencia/app_v0_prototipo.py.
 Motor: MediaPipe FaceLandmarker (D-2, prueba de humo del issue #1).
+Parpadeo: blendshapes eyeBlinkLeft y eyeBlinkRight de MediaPipe (issue #15).
 """
 
 # time: marcas de tiempo que MediaPipe necesita en modo video
@@ -56,6 +57,17 @@ def calcular_ear(puntos_ojo):
     return float((a + b) / (2.0 * c))
 
 
+def calcular_parpadeo(categorias):
+    """Promedio del puntaje de parpadeo de ambos ojos (0 = abierto, 1 = cerrado).
+
+    Entrada: lista de blendshapes de MediaPipe (objetos con category_name y score).
+    Salida: float, o None si no vienen eyeBlinkLeft ni eyeBlinkRight.
+    """
+    # Toma los puntajes de los dos ojos por su nombre
+    puntajes = [c.score for c in categorias if c.category_name in ("eyeBlinkLeft", "eyeBlinkRight")]
+    return float(np.mean(puntajes)) if puntajes else None
+
+
 def _obtener_detector():
     """Crea el detector de MediaPipe la primera vez y lo reutiliza después."""
     # Si ya existe, lo devuelve sin crearlo otra vez
@@ -66,11 +78,13 @@ def _obtener_detector():
     if not config.RUTA_MODELO_FACIAL.exists():
         raise FileNotFoundError(f"No se encontró el modelo facial en: {config.RUTA_MODELO_FACIAL}")
 
-    # Opciones: qué modelo usar, modo video (sigue el rostro entre cuadros) y un solo rostro
+    # Opciones: modelo, modo video (sigue el rostro entre cuadros), un solo rostro y blendshapes
     opciones = mp.tasks.vision.FaceLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=str(config.RUTA_MODELO_FACIAL)),
         running_mode=mp.tasks.vision.RunningMode.VIDEO,
         num_faces=1,
+        # Puntajes de gestos, entre ellos el parpadeo (issue #15); medido sin costo apreciable en FPS
+        output_face_blendshapes=True,
     )
 
     # Crea el detector, lo guarda y arranca el reloj de las marcas de tiempo
@@ -90,12 +104,12 @@ def _marca_de_tiempo_ms():
 
 
 def analizar_cuadro(cuadro):
-    """Detecta el rostro y calcula el EAR promedio de ambos ojos.
+    """Detecta el rostro y calcula el EAR promedio y el puntaje de parpadeo.
 
     Entrada: imagen BGR de OpenCV.
     Salida: dict con las claves
-        "rostro" (bool), "ear" (float o None) y "puntos_ojos" (lista con los
-        6 puntos de cada ojo en píxeles, para dibujarlos en el monitor).
+        "rostro" (bool), "ear" (float o None), "parpadeo" (float o None) y
+        "puntos_ojos" (lista con los 6 puntos de cada ojo en píxeles, para dibujarlos).
     Requisitos: RF-04, RF-05.
     """
     # Obtiene el detector (lo crea solo la primera vez)
@@ -111,9 +125,9 @@ def analizar_cuadro(cuadro):
     # Detecta los puntos del rostro en este cuadro
     resultado = detector.detect_for_video(imagen, _marca_de_tiempo_ms())
 
-    # Sin rostro: no hay EAR ni puntos (el monitor mostrará "Rostro no detectado")
+    # Sin rostro: no hay EAR, parpadeo ni puntos (el monitor mostrará "Rostro no detectado")
     if not resultado.face_landmarks:
-        return {"rostro": False, "ear": None, "puntos_ojos": []}
+        return {"rostro": False, "ear": None, "parpadeo": None, "puntos_ojos": []}
 
     # Puntos del primer rostro encontrado
     puntos = resultado.face_landmarks[0]
@@ -124,5 +138,7 @@ def analizar_cuadro(cuadro):
     ]
     # EAR promedio de ambos ojos
     ear = (calcular_ear(ojos[0]) + calcular_ear(ojos[1])) / 2
+    # Puntaje de parpadeo del primer rostro (None si el modelo no entregó blendshapes)
+    parpadeo = calcular_parpadeo(resultado.face_blendshapes[0]) if resultado.face_blendshapes else None
 
-    return {"rostro": True, "ear": ear, "puntos_ojos": ojos}
+    return {"rostro": True, "ear": ear, "parpadeo": parpadeo, "puntos_ojos": ojos}

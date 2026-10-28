@@ -35,7 +35,7 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 | R-04 | Técnico | Conflictos de Git entre integrantes. | Media | Medio | Cada uno es dueño de sus archivos; archivos compartidos solo por PR. |
 | R-05 | Técnico | FPS bajos en algún computador. | Media | Medio | Reducir la resolución de la cámara; medir y documentar. |
 | R-06 | Coordinación | Un integrante se bloquea esperando a otro. | Media | Alto | Contrato entre módulos (`04`) y datos de demo. |
-| R-07 | Calidad | Falsos positivos por luz, gafas o ángulo. | Alta | Medio | Umbral configurable; documentar como limitación. |
+| R-07 | Calidad | Falsos positivos por luz, gafas o ángulo. | Alta | Medio | Señal de parpadeo calibrada con 2 personas en buena y poca luz (D-17); gafas con poca luz documentado como limitación (PA-09). |
 | R-08 | Ético | Presentar el prototipo como detector validado. | Media | Alto | Aviso visible; lenguaje de "posible" microsueño; limitaciones en la demo. |
 | R-09 | Privacidad | Guardar o mostrar imágenes del rostro. | Baja | Alto | No se guardan imágenes; solo números (RNF-03). |
 | R-10 | Legal | Uso futuro con conductores reales. | — | Alto | En Colombia, los datos biométricos son datos sensibles según la Ley 1581 de 2012: cualquier piloto exige autorización expresa y asesoría legal. |
@@ -57,6 +57,7 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 | D-9 | Alcance congelado tras la aprobación: ideas nuevas a la hoja de ruta. | — | **Aprobada** |
 | D-15 | Durante esta semana, cada integrante fusiona sus propios PR cuando las pruebas pasan; la revisión es posterior y no bloquea. | Revisión previa obligatoria | **Aprobada** (dueña del producto) |
 | D-16 | La demostración final se hará en el PC de Liseth Roa: es quien presenta el monitor en vivo y su PC ya está medido (27–28 FPS). | Otro PC del equipo | **Aprobada** (dueña del producto, 25/10/2026) |
+| D-17 | El cierre de los ojos se detecta con el **parpadeo de MediaPipe** (`SENAL_CIERRE = "parpadeo"`, umbral 0.62), no con el EAR. Con el EAR 0.21, mirar hacia abajo genera falsas alarmas en las 8 condiciones medidas. Calibrado en el PC de la demo (D-16) con 2 personas, con y sin gafas, con buena y poca luz: funciona en 6 de 8 condiciones con cualquier umbral entre 0.60 y 0.65. No detecta cierres con gafas y poca luz (limitación, PA-09). | EAR < 0.05: también 6 de 8, pero solo con ese valor exacto | **Aprobada** (dueña del producto, 27/10/2026) |
 
 ## 6. Asignación de frentes y roles
 | Frente | Integrante | Rol transversal |
