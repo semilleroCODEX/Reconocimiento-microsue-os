@@ -9,7 +9,7 @@ from monitor import ContadorFPS, describir_estado, GRIS, NARANJA, ROJO, VERDE
 
 def analisis(rostro=True, ear=0.30):
     # Salida simulada de vision.analizar_cuadro
-    return {"rostro": rostro, "ear": ear if rostro else None, "puntos_ojos": []}
+    return {"rostro": rostro, "ear": ear if rostro else None, "parpadeo": 0.05 if rostro else None, "puntos_ojos": []}
 
 
 def resultado(cerrado=False, duracion=0.0):

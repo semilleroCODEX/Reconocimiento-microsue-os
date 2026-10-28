@@ -53,8 +53,8 @@ Para trabajar en paralelo, los tres frentes acuerdan **qué entrega y qué recib
 | Función | Archivo | Responsable | Entrada | Salida |
 |---|---|---|---|---|
 | `calcular_ear(puntos_ojo)` | `vision.py` | A | 6 puntos (x, y) de un ojo | `float` EAR |
-| `analizar_cuadro(cuadro)` | `vision.py` | A | Imagen BGR | `dict`: `rostro` (bool), `ear` (float o None), `puntos_ojos` |
-| `TemporizadorCierre.actualizar(ear, ahora)` | `timer.py` | A | EAR (float o None) y tiempo en segundos | `dict`: `cerrado` (bool), `duracion` (float), `evento_nuevo` (bool), `evento_terminado` (dict o None) |
+| `analizar_cuadro(cuadro)` | `vision.py` | A | Imagen BGR | `dict`: `rostro` (bool), `ear` (float o None), `parpadeo` (float o None), `puntos_ojos` |
+| `TemporizadorCierre.actualizar(ear, ahora, parpadeo=None)` | `timer.py` | A | EAR y parpadeo (float o None) y tiempo en segundos; la señal que decide el cierre se elige con `config.SENAL_CIERRE` | `dict`: `cerrado` (bool), `duracion` (float), `evento_nuevo` (bool), `evento_terminado` (dict o None) |
 | `crear_sesion(...)` / `cerrar_sesion(id)` | `database.py` | B | Alias, umbrales | `int` id de sesión |
 | `registrar_evento(...)` / `cerrar_evento(...)` | `database.py` | B | Sesión, inicio, duración, EAR mínimo | `int` id de evento |
 | `evaluar_nivel(eventos, notificaciones, ahora)` | `alerts.py` | B | Listas de eventos y notificaciones recientes | `"N2"`, `"N3"` o `None` |

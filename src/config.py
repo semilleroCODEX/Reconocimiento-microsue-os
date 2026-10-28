@@ -27,8 +27,17 @@ RUTA_MODELO_FACIAL = RAIZ / "assets" / "face_landmarker.task"
 # Detección (RN-01, RN-02)
 # ------------------------------------------------------------------
 
-# Por debajo de este EAR el ojo se considera cerrado
+# Señal que decide si los ojos están cerrados (issue #15):
+#   "ear"      -> cerrado si el EAR está por debajo de UMBRAL_EAR (comportamiento original)
+#   "parpadeo" -> cerrado si el puntaje de parpadeo de MediaPipe supera UMBRAL_PARPADEO
+SENAL_CIERRE = "ear"
+
+# Por debajo de este EAR el ojo se considera cerrado (con SENAL_CIERRE = "ear")
 UMBRAL_EAR = 0.21
+
+# Por encima de este puntaje (0 a 1) el ojo se considera cerrado (con SENAL_CIERRE = "parpadeo").
+# Valor provisional: medición del 27/10 en el PC de la demo, con buena luz y con poca luz (#15)
+UMBRAL_PARPADEO = 0.65
 
 # Segundos continuos con los ojos cerrados para registrar un evento
 UMBRAL_SEGUNDOS = 2.0

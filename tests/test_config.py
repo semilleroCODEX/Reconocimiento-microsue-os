@@ -26,3 +26,13 @@ def test_alias_ficticios():
     # Los alias no deben estar vacíos (RNF-04)
     assert config.ALIAS_CONDUCTOR.strip() != ""
     assert config.ALIAS_VEHICULO.strip() != ""
+
+
+def test_senal_de_cierre_valida():
+    # Solo hay dos señales posibles para decidir el cierre (issue #15)
+    assert config.SENAL_CIERRE in ("ear", "parpadeo")
+
+
+def test_umbral_parpadeo_en_rango():
+    # El puntaje de parpadeo va de 0 a 1; el rango sugerido es 0.50 a 0.80 (docs/05)
+    assert 0.50 <= config.UMBRAL_PARPADEO <= 0.80
