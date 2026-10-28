@@ -111,3 +111,30 @@ def test_cerrar_deja_la_sesion_finalizada(tmp_path):
     registro.cerrar()
     # El panel la mostrará como finalizada (CU-07)
     assert database.obtener_resumen(registro.ruta_bd, registro.sesion_id)["estado"] == "finalizada"
+
+
+# ------------------------------------------------------------------
+# Archivo de video en lugar de la cámara (RF-03)
+# ------------------------------------------------------------------
+
+import sqlite3
+
+from monitor import milisegundos_de_espera
+
+
+def test_espera_para_reproducir_el_video_a_velocidad_real():
+    # El cuadro va en el segundo 2.0 del video y han pasado 1.5 s reales: espera medio segundo
+    assert milisegundos_de_espera(2.0, 1.5) == 500
+    # Si el procesamiento va atrasado, no espera (1 ms es lo mínimo que acepta OpenCV)
+    assert milisegundos_de_espera(2.0, 2.4) == 1
+
+
+def test_la_sesion_guarda_la_fuente_del_video(tmp_path):
+    # La sesión registra de dónde vienen los cuadros (docs/04: "camara" o la ruta del video)
+    registro = RegistroSesion(tmp_path / "prueba.db", sonar=lambda: None, fuente="data/prueba.mp4")
+    conexion = sqlite3.connect(registro.ruta_bd)
+    (fuente,) = conexion.execute("SELECT fuente FROM sesion WHERE id = ?", (registro.sesion_id,)).fetchone()
+    conexion.close()
+    assert fuente == "data/prueba.mp4"
+    # Sin indicar nada, la fuente es la cámara
+    assert RegistroSesion(tmp_path / "prueba.db", sonar=lambda: None).sesion_id is not None

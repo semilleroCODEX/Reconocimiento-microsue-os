@@ -74,6 +74,12 @@ python src/monitor.py          # ventana con EAR, parpadeo, estado y FPS; q para
 ```
 Para ver el flujo completo, abre el monitor y el panel en dos terminales: cada cierre de ojos de 2 s o más aparece en el panel al presionar "Actualizar". Usa buena luz frente a la cara (ver Limitaciones).
 
+Monitor con un video grabado (RF-03), el mismo flujo sin depender de la cámara ni de la luz de la sala:
+```
+python src/monitor.py --video data\demo.mp4
+```
+El video se guarda en `data\` y no se sube a GitHub (D-6).
+
 ## Rendimiento medido
 Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: ≥ 15 FPS.
 
