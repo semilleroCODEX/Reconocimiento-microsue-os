@@ -143,3 +143,8 @@
 - Hecho: `prueba_humo.py` lee el modelo desde `config.RUTA_MODELO_FACIAL`; se borró la copia de `scripts/`. README y `docs/10` actualizados: el modelo viene con el repositorio en `assets/`, el monitor está disponible, 45 pruebas y D-17. Documentación en versión 1.5.
 - Pendiente: Sebastián muestra en el panel la señal y el umbral de parpadeo; Lorena evalúa guardarlos en la sesión, confirma el cierre del #13 y sigue con el #16. Mediciones de Lorena y Sebastián para confirmar el umbral de D-17. Publicar `v0.2.0` al cerrar el Sprint 2.
 - Siguiente: Sprint 3, corrección de errores y ensayo de la demo.
+
+## Día 3 (cont. 2) — 2026-10-27 · Liseth (A)
+- Hecho: RF-03, el monitor lee un archivo de video con `--video`. Las duraciones se calculan con el tiempo del video (número de cuadro ÷ FPS del archivo, RNF-02) y el video se reproduce a velocidad real. La sesión guarda la fuente (`camara` o la ruta del video). Mensajes claros si el archivo no existe o no se puede leer. `tests/test_monitor.py` con 2 pruebas nuevas. pytest: 47 passed.
+- Prueba: `data/demo.mp4` (1920 × 1080, 15 FPS, buena luz, solo en el PC de la demo). Sesión 15: 4 eventos, N2 en el 3 y N3 en el 4, sin eventos al mirar abajo; el panel muestra la llamada y el correo. Plan B de la demo en `docs/10`.
+- Decisiones pendientes para después de las pruebas del MVP: (1) correo real de prueba a un buzón del equipo, desactivado por defecto (cambio de alcance; D-4 hoy lo deja simulado); (2) diseño premium del panel, con maqueta para acordar con Sebastián.

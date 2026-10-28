@@ -1,13 +1,15 @@
 """Programa 1: monitor en tiempo real (ventana de OpenCV).
 
 Responsable: Liseth Roa (frente A).
-Ejecución: python src/monitor.py
+Ejecución: python src/monitor.py  (o python src/monitor.py --video ruta.mp4)
 Flujo: docs/03_casos_de_uso.md, actividad 1.
 
 Issue #12: ventana con EAR, estado del ojo y FPS; sesión y eventos en la base de datos;
-alarma N1 y escalamiento N2/N3 con alerts.py (#13).
+alarma N1 y escalamiento N2/N3 con alerts.py (#13). RF-03: también lee un archivo de video.
 """
 
+# argparse: opción --video para leer un archivo en lugar de la cámara (RF-03)
+import argparse
 # threading: el pitido de respaldo suena sin congelar el video
 import threading
 # time: reloj monotónico para el temporizador y los FPS
@@ -17,6 +19,8 @@ from datetime import datetime, timedelta
 
 # OpenCV: cámara, ventana y dibujo
 import cv2
+# Path: ruta del archivo de video
+from pathlib import Path
 # NumPy: convierte los puntos de los ojos a enteros para dibujarlos
 import numpy as np
 
@@ -203,15 +207,16 @@ class RegistroSesion:
     Recibe la ruta de la base de datos y la función de la alarma para poder probarse sin cámara.
     """
 
-    def __init__(self, ruta_bd, sonar=sonar_alarma):
+    def __init__(self, ruta_bd, sonar=sonar_alarma, fuente="camara"):
         # Ruta de la base de datos y función que hace sonar la alarma N1
         self.ruta_bd = ruta_bd
         self.sonar = sonar
-        # Crea las tablas si no existen y abre una sesión con los alias y umbrales de config.py (RF-01)
+        # Crea las tablas si no existen y abre una sesión con los alias, los umbrales de config.py
+        # y la fuente: "camara" o la ruta del video (RF-01, RF-03; docs/04, sección 5)
         database.crear_tablas(ruta_bd)
         self.sesion_id = database.crear_sesion(
             ruta_bd, config.ALIAS_CONDUCTOR, config.ALIAS_VEHICULO,
-            config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS, "camara",
+            config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS, fuente,
         )
         # Evento en curso: id, hora de inicio y si su N3 espera el cierre del evento
         self.evento_id = None
@@ -267,28 +272,76 @@ class RegistroSesion:
         database.cerrar_sesion(self.ruta_bd, self.sesion_id)
 
 
-def main():
-    """Abre la cámara, analiza cada cuadro, emite la alarma N1 y guarda los eventos hasta que se presione q."""
-    # Abre la cámara configurada en config.py
-    camara = cv2.VideoCapture(config.INDICE_CAMARA)
-    if not camara.isOpened():
-        print(f"No se encontró la cámara {config.INDICE_CAMARA}. Revisa que esté conectada "
-              "y que INDICE_CAMARA en config.py sea el correcto (0 es la cámara principal).")
-        return
+def milisegundos_de_espera(segundos_video, segundos_reales):
+    """Cuánto esperar para que un video se reproduzca a su velocidad real (RF-03).
 
-    # Primer cuadro: en Windows una cámara ocupada se "abre" pero no entrega imagen (PA-03).
-    # Si no llega, se sale antes de crear la sesión, para no dejar sesiones vacías en el panel
-    leido, cuadro = camara.read()
+    Entrada: segundos_video (posición del cuadro en el video) y segundos_reales
+    (tiempo transcurrido desde que empezó la reproducción).
+    Salida: milisegundos para cv2.waitKey; al menos 1, que es lo mínimo que acepta.
+    """
+    # Si el procesamiento va adelantado respecto al video, espera la diferencia
+    return max(1, int((segundos_video - segundos_reales) * 1000))
+
+
+def _abrir_fuente(ruta_video):
+    """Abre la cámara o el video y lee el primer cuadro. Devuelve (captura, cuadro) o None si falla."""
+    if ruta_video is None:
+        # Cámara configurada en config.py
+        captura = cv2.VideoCapture(config.INDICE_CAMARA)
+        if not captura.isOpened():
+            print(f"No se encontró la cámara {config.INDICE_CAMARA}. Revisa que esté conectada "
+                  "y que INDICE_CAMARA en config.py sea el correcto (0 es la cámara principal).")
+            return None
+        # En Windows una cámara ocupada se "abre" pero no entrega imagen (PA-03)
+        leido, cuadro = captura.read()
+        if not leido:
+            captura.release()
+            print(f"La cámara {config.INDICE_CAMARA} no entrega imagen: puede estar ocupada por otro "
+                  "programa (Cámara de Windows, Teams, navegador). Ciérralo y vuelve a intentarlo.")
+            return None
+        return captura, cuadro
+
+    # Archivo de video (RF-03)
+    if not ruta_video.exists():
+        print(f"No se encontró el video: {ruta_video}")
+        return None
+    captura = cv2.VideoCapture(str(ruta_video))
+    leido, cuadro = captura.read() if captura.isOpened() else (False, None)
     if not leido:
-        camara.release()
-        print(f"La cámara {config.INDICE_CAMARA} no entrega imagen: puede estar ocupada por otro "
-              "programa (Cámara de Windows, Teams, navegador). Ciérralo y vuelve a intentarlo.")
+        captura.release()
+        print(f"No se pudo leer el video: {ruta_video}. Prueba con un archivo .mp4.")
+        return None
+    return captura, cuadro
+
+
+def main():
+    """Abre la cámara o un video, analiza cada cuadro, emite la alarma N1 y guarda los eventos.
+
+    Uso: python src/monitor.py                      (cámara)
+         python src/monitor.py --video ruta.mp4     (archivo de video, RF-03)
+    """
+    parser = argparse.ArgumentParser(description="Monitor de SOMNUS AI.")
+    parser.add_argument("--video", type=Path, help="Archivo de video para usar en lugar de la cámara (RF-03)")
+    args = parser.parse_args()
+    es_video = args.video is not None
+
+    # Abre la fuente; si falla, sale antes de crear la sesión (PA-03)
+    abierta = _abrir_fuente(args.video)
+    if abierta is None:
         return
-    # Carga el modelo con ese primer cuadro, para que la espera no cuente en los FPS (PA-08)
+    captura, cuadro = abierta
+    # Carga el modelo con el primer cuadro, para que la espera no cuente en los FPS (PA-08)
     vision.analizar_cuadro(cuadro)
 
-    # Sesión en la base de datos, temporizador y contador de FPS
-    registro = RegistroSesion(config.RUTA_BD)
+    # En un video, el tiempo sale del número de cuadro: así las duraciones son las del video
+    # aunque el PC lo procese más rápido o más lento (RNF-02)
+    fps_video = captura.get(cv2.CAP_PROP_FPS) if es_video else 0
+    if es_video and not fps_video > 0:
+        fps_video = 30.0
+    numero_cuadro = 0
+
+    # Sesión en la base de datos (la fuente queda guardada), temporizador y contador de FPS
+    registro = RegistroSesion(config.RUTA_BD, fuente=str(args.video) if es_video else "camara")
     temporizador = TemporizadorCierre(
         config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS,
         senal=config.SENAL_CIERRE, umbral_parpadeo=config.UMBRAL_PARPADEO,
@@ -296,25 +349,33 @@ def main():
     contador = ContadorFPS()
     # Último aviso de alerta y hasta cuándo se muestra
     aviso, aviso_hasta = None, 0.0
+    # Momento real en que empieza la reproducción y último tiempo usado por el temporizador
+    inicio_real = time.monotonic()
+    ahora = 0.0
 
     if not config.RUTA_ALARMA.exists():
         print(f"Aviso: no se encontró {config.RUTA_ALARMA}; la alarma N1 usará un pitido de respaldo.")
-    print(f"Monitor iniciado (sesión {registro.sesion_id}, señal de cierre: {config.SENAL_CIERRE}). "
-          "Presiona q en la ventana para salir.")
+    origen = f"video {args.video.name}" if es_video else "cámara"
+    print(f"Monitor iniciado con {origen} (sesión {registro.sesion_id}, señal de cierre: "
+          f"{config.SENAL_CIERRE}). Presiona q en la ventana para salir.")
     try:
         while True:
-            # Lee un cuadro; si falla, la cámara se desconectó
-            leido, cuadro = camara.read()
+            # Lee un cuadro; en un video, que no llegue significa que terminó
+            leido, cuadro = captura.read()
             if not leido:
-                print("La cámara dejó de enviar cuadros.")
+                print("Fin del video." if es_video else "La cámara dejó de enviar cuadros.")
                 break
+            numero_cuadro += 1
 
-            # Efecto espejo: más natural para quien se mira (el EAR promedio no cambia)
-            cuadro = cv2.flip(cuadro, 1)
-            # Momento del cuadro, el mismo para el temporizador y los FPS
-            ahora = time.monotonic()
+            if es_video:
+                # Tiempo del video, no del reloj (RNF-02)
+                ahora = numero_cuadro / fps_video
+            else:
+                # Efecto espejo: más natural para quien se mira (no cambia el EAR ni el parpadeo)
+                cuadro = cv2.flip(cuadro, 1)
+                ahora = time.monotonic()
 
-            # Rostro, EAR y puntos de los ojos
+            # Rostro, EAR, parpadeo y puntos de los ojos
             analisis = vision.analizar_cuadro(cuadro)
             # Duración del cierre y avisos de evento
             resultado = temporizador.actualizar(analisis["ear"], ahora, analisis["parpadeo"])
@@ -334,26 +395,30 @@ def main():
                 registro.evento_terminado(fin["duracion"], fin["ear_minimo"])
                 print(f"Evento terminado: {fin['duracion']:.2f} s, EAR mínimo {fin['ear_minimo']:.3f}")
 
-            # FPS, estado y dibujo
-            fps = contador.actualizar(ahora)
+            # FPS de procesamiento (siempre con el reloj real), estado y dibujo
+            fps = contador.actualizar(time.monotonic())
             texto, color = describir_estado(analisis, resultado, config.UMBRAL_SEGUNDOS)
             dibujar(cuadro, analisis, texto, color, fps, aviso if ahora < aviso_hasta else None)
             cv2.imshow(NOMBRE_VENTANA, cuadro)
 
+            # En un video, espera lo necesario para reproducirlo a su velocidad real
+            espera = milisegundos_de_espera(ahora, time.monotonic() - inicio_real) if es_video else 1
             # Sale con q (o Q) o al cerrar la ventana con la X
-            tecla = cv2.waitKey(1) & 0xFF
+            tecla = cv2.waitKey(espera) & 0xFF
             if tecla in (ord("q"), ord("Q")):
                 break
             if cv2.getWindowProperty(NOMBRE_VENTANA, cv2.WND_PROP_VISIBLE) < 1:
                 break
     finally:
-        # Si se sale con los ojos cerrados, cierra el evento en curso con la duración hasta ese momento
-        fin = temporizador.actualizar(None, time.monotonic())["evento_terminado"]
+        # Si termina con los ojos cerrados, cierra el evento en curso con la duración hasta ese momento
+        momento_final = ahora if es_video else time.monotonic()
+        fin = temporizador.actualizar(None, momento_final)["evento_terminado"]
         if fin is not None:
             registro.evento_terminado(fin["duracion"], fin["ear_minimo"])
-        # Hora de fin de la sesión, cámara y ventana
+            print(f"Evento terminado al salir: {fin['duracion']:.2f} s, EAR mínimo {fin['ear_minimo']:.3f}")
+        # Hora de fin de la sesión, cámara o video y ventana
         registro.cerrar()
-        camara.release()
+        captura.release()
         cv2.destroyAllWindows()
         # FPS promedio de la sesión, para comparar con PA-08
         print(f"Monitor cerrado. Sesión {registro.sesion_id} guardada. "

@@ -40,3 +40,8 @@ Este guion cuenta la demo con lo que hoy funciona. Las partes que dependen del m
 - **¿Por qué EAR y no un modelo entrenado?** Es simple, explicable y se calcula con bibliotecas abiertas (docs/01).
 - **¿Y las llamadas y correos reales?** Quedan para una etapa posterior y requieren consentimiento del conductor y asesoría legal (docs/09).
 - **¿Qué pasa si falla la cámara?** El monitor debe mostrar un mensaje claro y cerrar ordenadamente (RNF-05).
+
+## Plan B del monitor (RF-03)
+Si en la sala falla la cámara o la luz no alcanza, en la parte 5 se usa el video grabado con buena luz:
+`python src/monitor.py --video data\demo.mp4`
+Muestra 4 cierres (N1, N1, N2 y N3) y el panel los recibe igual que con la cámara. El video está solo en el PC de la demo (D-16) y no se sube a GitHub (D-6).
