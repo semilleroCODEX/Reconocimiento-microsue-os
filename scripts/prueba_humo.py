@@ -8,15 +8,18 @@ Uso (desde la raíz del repositorio, con el entorno del motor activo):
     python scripts/prueba_humo.py dlib
 Para salir: haz clic en la ventana del video y presiona la tecla q.
 
-Archivos de modelo que deben estar en la carpeta scripts/:
-    MediaPipe: face_landmarker.task
-    dlib:      shape_predictor_68_face_landmarks.dat (está en .gitignore)
+Archivos de modelo:
+    MediaPipe: assets/face_landmarker.task (viene con el repositorio; ruta en config.RUTA_MODELO_FACIAL)
+    dlib:      scripts/shape_predictor_68_face_landmarks.dat (está en .gitignore)
 """
 
 # sys lee el motor elegido desde la línea de comandos
 import sys
 # Path ubica archivos en relación con este script
 from pathlib import Path
+# Agrega la carpeta src/ para leer la ruta del modelo desde config.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import config
 # time mide el tiempo para calcular los FPS
 import time
 # OpenCV: cámara, ventana de video y textos sobre la imagen
@@ -42,8 +45,8 @@ def crear_detector_mediapipe():
     # Importa MediaPipe solo cuando se elige este motor
     import mediapipe as mp
 
-    # MediaPipe 1.x necesita un archivo de modelo (.task) en la misma carpeta que este script
-    ruta_modelo = Path(__file__).with_name("face_landmarker.task")
+    # MediaPipe 1.x necesita un archivo de modelo (.task); se usa el mismo del monitor (config.py)
+    ruta_modelo = config.RUTA_MODELO_FACIAL
     if not ruta_modelo.exists():
         print(f"No se encontró el modelo de MediaPipe en: {ruta_modelo}")
         sys.exit(1)

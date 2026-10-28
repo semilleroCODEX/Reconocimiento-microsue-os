@@ -5,7 +5,7 @@ Prototipo académico que detecta cierres oculares prolongados compatibles con un
 > **Aviso:** SOMNUS AI es un prototipo académico. No diagnostica somnolencia, no está certificado como sistema de seguridad vehicular y **no debe probarse mientras se conduce**.
 
 ## Estado
-**Sprint 2 — Integración (en curso).** Documentación aprobada, prueba de humo con MediaPipe superada y panel funcionando con datos reales de la base de datos: estado de la sesión, indicadores, historial, llamada simulada (N2), correo simulado (N3) y botón "Actualizar". Las alertas (`alerts.py`) y la base de datos (`database.py`) están implementadas y probadas (31 pruebas automáticas pasan). El monitor (`monitor.py`) está en desarrollo.
+**Sprint 2 — Integración (en curso).** El flujo completo funciona: el monitor detecta los cierres de ojos con el parpadeo de MediaPipe (D-17), emite la alarma N1, guarda sesiones y eventos, y escala a N2 y N3. El panel muestra el estado de la sesión, los indicadores, el historial, la llamada simulada (N2) y el correo simulado (N3). Pasan 45 pruebas automáticas.
 
 ## Equipo
 | Integrante | Frente | Rol |
@@ -16,7 +16,8 @@ Prototipo académico que detecta cierres oculares prolongados compatibles con un
 
 ## Cómo funciona
 El sistema tiene dos programas que se comunican mediante una base de datos SQLite:
-1. **Monitor** (`src/monitor.py`): ventana de OpenCV que calcula el EAR en tiempo real, mide la duración de los cierres y emite la alarma de nivel 1.
+
+1. **Monitor** (`src/monitor.py`): ventana de OpenCV que detecta los cierres de ojos con el parpadeo de MediaPipe, muestra el EAR, mide la duración de los cierres y emite la alarma de nivel 1.
 2. **Panel** (`src/panel.py`): aplicación de Streamlit con el estado de la sesión, el historial, las estadísticas y las notificaciones simuladas de nivel 2 y 3.
 
 Detalles en `docs/04_arquitectura_y_datos.md` y `docs/05_reglas_de_alertas.md`.
@@ -30,7 +31,7 @@ somnus-ai/
 ├── src/           Código fuente
 ├── tests/         Pruebas automatizadas (pytest)
 ├── scripts/       Utilidades, como los datos de demostración
-├── assets/        Sonido de la alarma
+├── assets/        Sonido de la alarma y modelo de MediaPipe
 ├── data/          Base de datos local (no se sube a GitHub)
 ├── referencia/    Prototipo inicial, solo como referencia
 ├── requirements.txt
@@ -52,11 +53,7 @@ Si PowerShell bloquea la activación: `Set-ExecutionPolicy -Scope CurrentUser Re
 Si `py` no se reconoce, instala Python 3.12 desde python.org marcando "Add python.exe to PATH" y "py launcher". El proyecto usa **Python 3.12** en los tres equipos (decisión D-7).
 
 ### Modelo de MediaPipe
-El monitor necesita el archivo `face_landmarker.task` en la carpeta `scripts/`. Pesa varios MB y **no se sube a GitHub**: se descarga una sola vez.
-```
-curl.exe -L -o scripts\face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-```
-Si la red bloquea la descarga, abre ese enlace en el navegador y guarda el archivo en `scripts/`.
+El monitor usa el modelo `assets/face_landmarker.task` (≈ 3.7 MB), que ya viene con el repositorio: no hay que descargarlo aparte.
 
 ## Ejecución
 Para ver el panel con datos de demostración (no necesita cámara ni monitor):
@@ -68,19 +65,25 @@ Cada vez que se ejecuta `datos_demo.py` se crea una sesión nueva, y el panel mu
 
 Pruebas automáticas:
 ```
-pytest                         # hoy: 31 pruebas
+pytest                         # hoy: 45 pruebas
 ```
 
-Monitor con cámara (`python src/monitor.py`): en desarrollo, todavía no disponible.
+Monitor con cámara:
+```
+python src/monitor.py          # ventana con EAR, parpadeo, estado y FPS; q para salir
+```
+Para ver el flujo completo, abre el monitor y el panel en dos terminales: cada cierre de ojos de 2 s o más aparece en el panel al presionar "Actualizar". Usa buena luz frente a la cara (ver Limitaciones).
 
 ## Rendimiento medido
 Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: ≥ 15 FPS.
 
-| Equipo | .venv\Scripts\activate promedio | Cuadros con rostro |
+| Equipo | FPS promedio | Cuadros con rostro |
 |---|---|---|
 | Sebastián (Windows, Python 3.12.10) | 28.0 y 29.3 (dos corridas) | 100 % |
 | Liseth (Windows, Python 3.12.10, PC de la demo) | 28.5 (corrida de 71 s) | 97 % |
 | Lorena (Windows, Python 3.12.10) | 25.3 (29 a 30 en vivo) | 85 % (se tapó la cara en algunos momentos) |
+
+Monitor real (`src/monitor.py`) en el PC de la demo, 27/10/2026: 29.6–29.8 FPS con buena luz y 18–24 FPS con poca luz (PA-08).
 
 ## Limitaciones
 - Las gafas, los reflejos y la poca luz alteran el EAR.
