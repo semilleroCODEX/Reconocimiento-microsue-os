@@ -272,14 +272,20 @@ def main():
     # Abre la cámara configurada en config.py
     camara = cv2.VideoCapture(config.INDICE_CAMARA)
     if not camara.isOpened():
-        print(f"No se pudo abrir la cámara {config.INDICE_CAMARA}. "
-              "Revisa que no la esté usando otro programa (Teams, navegador).")
+        print(f"No se encontró la cámara {config.INDICE_CAMARA}. Revisa que esté conectada "
+              "y que INDICE_CAMARA en config.py sea el correcto (0 es la cámara principal).")
         return
 
-    # Carga el modelo con un primer cuadro, para que esa espera no cuente en los FPS (PA-08)
+    # Primer cuadro: en Windows una cámara ocupada se "abre" pero no entrega imagen (PA-03).
+    # Si no llega, se sale antes de crear la sesión, para no dejar sesiones vacías en el panel
     leido, cuadro = camara.read()
-    if leido:
-        vision.analizar_cuadro(cuadro)
+    if not leido:
+        camara.release()
+        print(f"La cámara {config.INDICE_CAMARA} no entrega imagen: puede estar ocupada por otro "
+              "programa (Cámara de Windows, Teams, navegador). Ciérralo y vuelve a intentarlo.")
+        return
+    # Carga el modelo con ese primer cuadro, para que la espera no cuente en los FPS (PA-08)
+    vision.analizar_cuadro(cuadro)
 
     # Sesión en la base de datos, temporizador y contador de FPS
     registro = RegistroSesion(config.RUTA_BD)
