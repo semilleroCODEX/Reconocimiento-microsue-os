@@ -156,3 +156,9 @@
 - Corregido (PA-06): con un solo evento, el resumen dice "1 evento registrado" en vez de "1 eventos registrados".
 - pytest: 48 passed.
 - Siguiente: issue #16 (PA-04 y PA-05 en mi PC), mis mediciones con `scripts/medir_ojos.py` para D-17 y actualizar el #20.
+
+## Día 4 — 2026-10-28 · Sebastián (C)
+- Hecho: issue #17 (PR #59), la barra lateral del panel muestra la señal que decide el cierre y su umbral (`SENAL_CIERRE` y `UMBRAL_PARPADEO`, hoy parpadeo 0.62) leídos de `config.py`, en lugar de "Umbral de EAR: 0.21" que ya no era el que se usaba (D-17). Se oculta el botón "Deploy" de Streamlit, que sale en inglés (RNF-06), con `.streamlit/config.toml`. pytest: 48 passed.
+- Hecho: issue #14, aprobado por Liseth en el PR #47; PA-04 y PA-05 superados con el monitor (#12) y la conexión de alertas (#13).
+- Pendiente: mis mediciones del #15 con `scripts/medir_ojos.py`; actualizar el README y el guion de la demo ahora que el monitor funciona (#21); ensayo de la demo (#22).
+- Siguiente: actualizar el guion y el README (#21) y ensayar mi parte de la demo.
