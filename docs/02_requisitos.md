@@ -7,7 +7,7 @@ Todos los requisitos son **propuestas** pendientes de aprobación del equipo.
 ### Monitor — Liseth (A)
 | ID | Requisito | Prioridad | CU |
 |---|---|---|---|
-| RF-01 | El monitor debe iniciar una sesión al ejecutarse y finalizarla al presionar la tecla `q` o cerrar la ventana, registrando inicio y fin. | M | CU-01, CU-07 |
+| RN-01 | Un ojo se considera cerrado cuando el puntaje de parpadeo de MediaPipe (promedio de ambos ojos) supera el umbral (0.62 por defecto, configurable). Alternativa configurable: EAR promedio menor que 0.21 (D-17). |
 | RF-02 | El monitor debe leer cuadros de la cámara del computador. | M | CU-01 |
 | RF-03 | El monitor debe poder leer un archivo de video en lugar de la cámara. | S | CU-01 |
 | RF-04 | El monitor debe detectar el rostro con MediaPipe y mostrar "Rostro no detectado" cuando no lo encuentre. | M | CU-02 |

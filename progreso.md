@@ -128,3 +128,10 @@
 - Hecho: conexión del monitor con las alertas (parte del monitor del issue #13). `tests/test_monitor.py` con 3 pruebas nuevas sobre una base temporal (N1, escalamiento N2/N3 y cierre de sesión). pytest: 39 passed.
 - Prueba con cámara y panel (sesión 2): 4 eventos (3.20, 4.64, 6.33 y 5.03 s), N2 en el evento 3 y N3 en el evento 4. El panel muestra promedio 4.80 s, máximo 6.33 s, EAR mínimo 0.016, la llamada y el correo. PA-01, PA-02, PA-04 y PA-05 superadas. FPS promedio 23.9.
 - Pendiente: Lorena confirma el cierre del #13 y revisa si `obtener_resumen` funciona cuando hay un evento abierto (sin duración todavía), por ejemplo si se presiona Actualizar con los ojos cerrados. README: quitar "Monitor en desarrollo" y actualizar el número de pruebas.
+
+## Día 3 — 2026-10-27 · Liseth (A)
+- Hecho: issue #15. `vision.py` entrega el puntaje de parpadeo (blendshapes de MediaPipe), `TemporizadorCierre` decide el cierre con la señal de `config.SENAL_CIERRE` y el EAR mínimo se sigue guardando. pytest: 45 passed.
+- Decidido (D-17): señal de parpadeo con umbral 0.62. Medición con `scripts/medir_ojos.py` en el PC de la demo: 2 personas (Liseth y Voluntario1), con y sin gafas, buena y poca luz. Simulando el temporizador cuadro por cuadro: EAR 0.21 pasa 0 de 8 condiciones; EAR 0.05 pasa 6 de 8, pero solo con ese valor exacto; parpadeo de 0.60 a 0.65 pasa 6 de 8. Las 2 que fallan son gafas con poca luz: no detecta el cierre.
+- Probado en vivo con buena luz (Liseth, sesiones 6 y 7): mirar abajo no genera eventos y los 4 cierres se detectan, sin gafas y con gafas (3.33, 4.39, 5.66 y 4.81 s). FPS promedio 29.6–29.7. Voluntario1 cubierta con la simulación de sus mediciones.
+- Hallazgo (PA-09): con gafas y poca luz, los ojos cerrados dan EAR de 0.10–0.16 y parpadeo de 0.43–0.58, por el reflejo de la pantalla en los lentes. Documentado como limitación.
+- Pendiente: mediciones de Lorena y Sebastián para confirmar el umbral. La sesión solo guarda `umbral_ear` y el panel muestra "Umbral de EAR: 0.21"; con D-17 conviene mostrar la señal y el umbral de parpadeo (Lorena y Sebastián).

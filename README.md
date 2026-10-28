@@ -88,6 +88,7 @@ Prueba de humo con MediaPipe 1.1.1 (`scripts/prueba_humo.py`), objetivo PA-08: �
 - Las personas tienen formas de ojos distintas: un umbral único puede no servir para todas, por eso es configurable.
 - El sistema no distingue entre cerrar los ojos a propósito y un microsueño real.
 - Es un prototipo académico: no sustituye el descanso ni los sistemas certificados.
+- Con gafas y poca luz, el reflejo de la pantalla en los lentes impide detectar los cierres: el sistema no emite la alarma (medido en 2 personas, PA-09). Con gafas y buena luz sí funciona.
 
 ## Privacidad
 No se guardan imágenes ni video: solo valores numéricos y fechas. Conductor y vehículo se identifican con alias ficticios.

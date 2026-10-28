@@ -81,8 +81,8 @@ OJOS_CERRADOS = {"ear": 0.02, "parpadeo": 0.74}
 
 
 def temporizador_parpadeo():
-    # Temporizador que decide el cierre con el parpadeo y el umbral provisional
-    return TemporizadorCierre(umbral_ear=0.21, umbral_segundos=2.0, senal="parpadeo", umbral_parpadeo=0.65)
+    # Temporizador que decide el cierre con el parpadeo y el umbral calibrado (D-17)
+    return TemporizadorCierre(umbral_ear=0.21, umbral_segundos=2.0, senal="parpadeo", umbral_parpadeo=0.62)
 
 
 def eventos(t, valores, segundos=3.0):
