@@ -179,3 +179,17 @@ def test_resumen_incluye_notificaciones(ruta_bd):
     assert resumen["notificaciones"][0]["nivel"] == "N3"
     assert resumen["notificaciones"][0]["contenido"] == "Texto del correo"
     assert resumen["notificaciones"][0]["estado"] == "pendiente_verificacion"
+
+def test_resumen_ignora_el_evento_abierto(ruta_bd):
+    # Una sesión con un evento cerrado y otro abierto (los ojos siguen cerrados, sin duración todavía)
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    cerrado = database.registrar_evento(ruta_bd, sesion_id, "2026-10-28 10:00:00")
+    database.cerrar_evento(ruta_bd, cerrado, 2.50, 0.120)
+    database.registrar_evento(ruta_bd, sesion_id, "2026-10-28 10:01:00")
+    # El panel pide el resumen mientras el segundo evento sigue abierto: no debe fallar
+    resumen = database.obtener_resumen(ruta_bd, sesion_id)
+    # Solo cuenta el evento cerrado; el abierto aparece cuando el monitor lo cierre
+    assert resumen["total_eventos"] == 1
+    assert resumen["duracion_promedio"] == 2.5
+    # Con un solo evento, el mensaje va en singular
+    assert resumen["mensaje"] == "1 evento registrado"

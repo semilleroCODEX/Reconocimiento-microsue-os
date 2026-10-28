@@ -228,7 +228,7 @@ def obtener_resumen(ruta_bd, sesion_id):
         duracion_maxima = max(e["duracion_s"] for e in eventos)
         # EAR más bajo de toda la sesión
         ear_minimo = min(e["ear_minimo"] for e in eventos)
-        mensaje = f"{total} eventos registrados"
+        mensaje = "1 evento registrado" if total == 1 else f"{total} eventos registrados"
 
     # Devuelve todo en un diccionario para el panel (RF-15, RF-16 y RF-17)
     return {

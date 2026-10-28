@@ -148,3 +148,11 @@
 - Hecho: RF-03, el monitor lee un archivo de video con `--video`. Las duraciones se calculan con el tiempo del video (número de cuadro ÷ FPS del archivo, RNF-02) y el video se reproduce a velocidad real. La sesión guarda la fuente (`camara` o la ruta del video). Mensajes claros si el archivo no existe o no se puede leer. `tests/test_monitor.py` con 2 pruebas nuevas. pytest: 47 passed.
 - Prueba: `data/demo.mp4` (1920 × 1080, 15 FPS, buena luz, solo en el PC de la demo). Sesión 15: 4 eventos, N2 en el 3 y N3 en el 4, sin eventos al mirar abajo; el panel muestra la llamada y el correo. Plan B de la demo en `docs/10`.
 - Decisiones pendientes para después de las pruebas del MVP: (1) correo real de prueba a un buzón del equipo, desactivado por defecto (cambio de alcance; D-4 hoy lo deja simulado); (2) diseño premium del panel, con maqueta para acordar con Sebastián.
+
+
+## Día 4 — 2026-10-28 · Lorena (B)
+- Hecho: issue #13 completo. Liseth conectó en `monitor.py` las funciones del frente B (`obtener_historial_alertas`, `evaluar_nivel`, `contenido_llamada`, `contenido_correo` y `registrar_notificacion`), y lo probó con la cámara: N2 en el evento 3 y N3 en el evento 4.
+- Revisado (pedido de Liseth): `obtener_resumen` funciona con un evento abierto, sin duración todavía; solo cuenta los eventos cerrados y no da error. Nueva prueba `test_resumen_ignora_el_evento_abierto`.
+- Corregido (PA-06): con un solo evento, el resumen dice "1 evento registrado" en vez de "1 eventos registrados".
+- pytest: 48 passed.
+- Siguiente: issue #16 (PA-04 y PA-05 en mi PC), mis mediciones con `scripts/medir_ojos.py` para D-17 y actualizar el #20.
