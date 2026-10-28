@@ -2,10 +2,12 @@
 
 | Sprint | Días | Estado |
 |---|---|---|
-| 0 — Arranque | 1 | En curso |
-| 1 — Piezas solas | 2–3 | Pendiente |
-| 2 — Integración | 4–5 | Pendiente |
+| 0 — Arranque | 1 | Cerrado (`v0.0.1`) |
+| 1 — Piezas solas | 2–3 | Cerrado |
+| 2 — Integración | 4–5 | En curso |
 | 3 — Cierre | 6–7 | Pendiente |
+
+> Días del calendario: el día 1 fue el 25/10/2026. El equipo va adelantado respecto al plan de `docs/07`.
 
 ---
 
@@ -135,3 +137,9 @@
 - Probado en vivo con buena luz (Liseth, sesiones 6 y 7): mirar abajo no genera eventos y los 4 cierres se detectan, sin gafas y con gafas (3.33, 4.39, 5.66 y 4.81 s). FPS promedio 29.6–29.7. Voluntario1 cubierta con la simulación de sus mediciones.
 - Hallazgo (PA-09): con gafas y poca luz, los ojos cerrados dan EAR de 0.10–0.16 y parpadeo de 0.43–0.58, por el reflejo de la pantalla en los lentes. Documentado como limitación.
 - Pendiente: mediciones de Lorena y Sebastián para confirmar el umbral. La sesión solo guarda `umbral_ear` y el panel muestra "Umbral de EAR: 0.21"; con D-17 conviene mostrar la señal y el umbral de parpadeo (Lorena y Sebastián).
+
+## Día 3 (cont.) — 2026-10-27 · Liseth (A)
+- Hecho: PA-03 superada (PR #55): con la cámara ocupada o inexistente, el monitor muestra un mensaje claro y sale sin crear una sesión vacía. PA-07 superada: 1 minuto de parpadeo normal sin eventos (sesión 8). PA-08: el monitor da 29.6–29.8 FPS con buena luz en el PC de la demo; registrado en el README.
+- Hecho: `prueba_humo.py` lee el modelo desde `config.RUTA_MODELO_FACIAL`; se borró la copia de `scripts/`. README y `docs/10` actualizados: el modelo viene con el repositorio en `assets/`, el monitor está disponible, 45 pruebas y D-17. Documentación en versión 1.5.
+- Pendiente: Sebastián muestra en el panel la señal y el umbral de parpadeo; Lorena evalúa guardarlos en la sesión, confirma el cierre del #13 y sigue con el #16. Mediciones de Lorena y Sebastián para confirmar el umbral de D-17. Publicar `v0.2.0` al cerrar el Sprint 2.
+- Siguiente: Sprint 3, corrección de errores y ensayo de la demo.

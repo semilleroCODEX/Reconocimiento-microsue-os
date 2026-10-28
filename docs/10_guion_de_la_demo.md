@@ -7,7 +7,7 @@ Este guion cuenta la demo con lo que hoy funciona. Las partes que dependen del m
 - Activar el entorno: `.venv\Scripts\activate`.
 - Crear datos de ejemplo: `python scripts/datos_demo.py`.
 - Abrir el panel: `streamlit run src/panel.py`, y dejar la pestaña lista en el navegador.
-- **[MONITOR]** Comprobar que existe `scripts/face_landmarker.task` y que la cámara no la usa otro programa (Teams, navegador).
+- **[MONITOR]** Comprobar que la cámara no la usa otro programa (Teams, navegador, Cámara de Windows) y que hay buena luz frente a la cara: con gafas y poca luz el sistema no detecta los cierres (D-17, PA-09).
 - Tener `pytest` ya ejecutado una vez, para mostrar el resultado sin esperar.
 
 ## Guion con tiempos
@@ -15,11 +15,11 @@ Este guion cuenta la demo con lo que hoy funciona. Las partes que dependen del m
 | Tiempo | Parte | Quién | Qué se dice y se muestra |
 |---|---|---|---|
 | 0:00 a 0:40 | 1. Presentación | Cualquiera | Nombre del proyecto (SOMNUS AI) y del equipo. Aviso: es un prototipo académico, no diagnostica somnolencia y no debe probarse conduciendo. |
-| 0:40 a 1:40 | 2. El problema y la idea | Cualquiera | Los microsueños son cierres oculares de pocos segundos que el conductor no siempre percibe. La cámara mide qué tan abiertos están los ojos (EAR). Si se mantienen cerrados 2 segundos o más, se registra un evento y suena una alarma. |
+| 0:40 a 1:40 | 2. El problema y la idea | Cualquiera | Los microsueños son cierres oculares de pocos segundos que el conductor no siempre percibe. La cámara estima si los ojos están cerrados con MediaPipe (puntaje de parpadeo) y muestra también el EAR. Si se mantienen cerrados 2 segundos o más, se registra un evento y suena una alarma. |
 | 1:40 a 2:25 | 3. Cómo está hecho | Cualquiera | Dos programas que se comunican por una base de datos SQLite: el monitor (OpenCV y MediaPipe) y el panel (Streamlit). Mostrar el esquema de `docs/04_arquitectura_y_datos.md`. |
 | 2:25 a 4:10 | 4. Demo del panel | Sebastián | Mostrar el panel abierto (ver detalle abajo). |
 | 4:10 a 5:40 | 5. **[MONITOR]** Demo en vivo | Liseth | Cámara con EAR y FPS en pantalla; cerrar los ojos 3 segundos; suena la alarma y aparece el evento en el panel. |
-| 5:40 a 6:25 | 6. Límites y privacidad | Lorena | Gafas, poca luz y cabeceos alteran el EAR; el sistema no distingue cerrar los ojos a propósito de un microsueño real. No se guardan imágenes ni video, solo números y fechas, con alias ficticios. |
+| 5:40 a 6:25 | 6. Límites y privacidad | Lorena | Con gafas y poca luz el sistema no detecta los cierres (medido en 2 personas, PA-09) y los cabeceos pueden sacar el rostro del cuadro; el sistema no distingue cerrar los ojos a propósito de un microsueño real. No se guardan imágenes ni video, solo números y fechas, con alias ficticios. |
 | 6:25 a 7:00 | 7. Cierre | Cualquiera | Qué se logró y qué sigue (hoja de ruta, `docs/09_hoja_de_ruta.md`). Preguntas. |
 
 ## Detalle de la parte 4: demo del panel (Sebastián)
