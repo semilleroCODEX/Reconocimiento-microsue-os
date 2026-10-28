@@ -34,11 +34,18 @@ with st.sidebar:
     # Datos ficticios de la sesión, tomados de config.py
     st.markdown("### Sesión")
     st.write(f"Conductor: {config.ALIAS_CONDUCTOR}")
-    st.write(f"Vehículo: {config.ALIAS_VEHICULO}")
-
-    # Umbrales vigentes, leídos de config.py (se editan allí, RF-13)
-    st.markdown("### Umbrales vigentes")
-    st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
+    st.write(f"Vehículo: {config.ALIAS_VEHICULO}")        
+    # Señal que decide si los ojos están cerrados, leída de config.py (D-17)
+    st.markdown("### Detección vigente")
+    if config.SENAL_CIERRE == "parpadeo":
+        # Con esta señal, el ojo está cerrado si el puntaje de parpadeo supera el umbral
+        st.write("Señal de cierre: parpadeo (MediaPipe)")
+        st.write(f"Umbral de parpadeo: {config.UMBRAL_PARPADEO}")
+    else:
+        # Con esta señal, el ojo está cerrado si el EAR baja del umbral
+        st.write("Señal de cierre: EAR")
+        st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
+    # Duración mínima del cierre para registrar un evento
     st.write(f"Duración mínima: {config.UMBRAL_SEGUNDOS} s")
 
 

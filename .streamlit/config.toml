@@ -1,0 +1,4 @@
+# Configuración de Streamlit para SOMNUS AI
+[client]
+# Muestra solo el menú mínimo y oculta el botón "Deploy", que sale en inglés (RNF-06)
+toolbarMode = "minimal"
