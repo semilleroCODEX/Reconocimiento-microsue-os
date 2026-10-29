@@ -156,3 +156,11 @@
 - Corregido (PA-06): con un solo evento, el resumen dice "1 evento registrado" en vez de "1 eventos registrados".
 - pytest: 48 passed.
 - Siguiente: issue #16 (PA-04 y PA-05 en mi PC), mis mediciones con `scripts/medir_ojos.py` para D-17 y actualizar el #20.
+
+
+## Día 4 (cont.) — 2026-10-28 · Lorena (B)
+- Hecho: issue #16. PA-04 y PA-05 superadas en mi PC (Windows, Python 3.12.10), con monitor y panel, sesión 3, señal de parpadeo (D-17). FPS promedio 28.9.
+- Resultados: 5 cierres (3.09, 3.76, 4.67, 5.03 y 3.92 s; EAR mínimo 0.009). N2 en el evento 3 (PA-04), N3 en el evento 4 (PA-05) y en el evento 5 no se repitió ningún nivel (enfriamiento, RN-07). El panel mostró 5 eventos, promedio 4.09 s, máximo 5.03 s, nivel N3, la llamada y el correo. Detalle en el #16.
+- Desviación del guion: los cierres se hicieron cada 6 a 8 s en lugar de cada 45 s; no afecta la validez.
+- Hallazgo: la barra lateral mostraba "Umbral de EAR: 0.21" con D-17; ya lo corrigió Sebastián (PR #59).
+- Siguiente: actualizar el #20 y hacer mis mediciones con `scripts/medir_ojos.py` para D-17.
