@@ -41,8 +41,8 @@ flowchart LR
     B --> C["Programar y<br/>commits pequeños"]
     C --> D["pytest pasa"]
     D --> E["git push y<br/>Pull Request"]
-    E --> F["Revisión de<br/>otra persona"]
-    F --> G["Merge a main"]
+    E --> G["Merge a main"]
+    G --> F["Revisión posterior<br/>de otra persona"]
 ```
 
 ```
@@ -50,17 +50,17 @@ git checkout main
 git pull
 git checkout -b feature/a-timer
 # ... trabajar ...
-git add .
+git add src/timer.py tests/test_timer.py
 git commit -m "feat: mide duración de cierres oculares (#4)"
 git push -u origin feature/a-timer
 ```
-Luego, en GitHub: **Compare & pull request**, asignar revisor y esperar aprobación antes del *merge*.
+Luego, en GitHub: **Compare & pull request**. Por D-15 y D-18, cada integrante fusiona su propio PR cuando `pytest` pasa; la revisión de otra persona es posterior y no bloquea. Los archivos se agregan por nombre, nunca con `git add .`. El paso a paso completo está en `rutina_de_trabajo.md`.
 
-**Nombres de ramas:** `feature/<letra>-<tarea>`, por ejemplo `feature/b-alerts`, `feature/c-panel-historial`, `fix/a-fps`.
+**Nombres de ramas:** `feature/<letra>-<tarea>`, por ejemplo `feature/b-alerts`, `feature/c-panel-historial`, `fix/a-fps`, `docs/a-hoja-de-ruta`.
 **Mensajes de commit:** `feat:`, `fix:`, `test:`, `docs:`, `chore:` seguido de una descripción y el número del *issue*.
 
 ## 4. Reglas para no pisarse
-1. **Nadie hace `push` directo a `main`**: todo entra por Pull Request. Por la decisión D-15, cada integrante fusiona sus propios PR cuando `pytest` pasa; el integrador revisa los cambios fusionados al final del día.
+1. **Nadie hace `push` directo a `main`**: todo entra por Pull Request. Por las decisiones D-15 y D-18, cada integrante fusiona sus propios PR cuando `pytest` pasa; el integrador revisa los cambios fusionados después.
 2. **Cada quien modifica solo sus archivos** (ver `04`, sección 3).
 3. **Archivos compartidos** (`config.py`, `requirements.txt`, `README.md`) solo cambian por *Pull Request* revisado por el integrador.
 4. **El contrato entre módulos** (`04`, sección 2) no cambia sin acuerdo de los tres.
@@ -90,7 +90,7 @@ Bloqueos: ninguno / ...
 ## 6. Definición de Hecho
 - [ ] El código se ejecuta sin errores en el computador de su autor.
 - [ ] Las pruebas relacionadas existen y pasan.
-- [ ] Otra persona revisó el *Pull Request*.
+- [ ] Otra persona revisó el *Pull Request* (puede ser después de fusionar, D-15 y D-18).
 - [ ] Textos en español correcto; sin datos reales.
 - [ ] Documentación actualizada si cambió alguna decisión.
 - [ ] El *issue* está en la columna "Hecho" y `progreso.md` tiene la entrada del día.

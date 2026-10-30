@@ -1,7 +1,7 @@
 # 01 — Visión y alcance
 
 ## 1. Descripción
-**SOMNUS AI** es un prototipo académico que observa al conductor con una cámara, calcula la apertura de los ojos (EAR) en tiempo real y emite **alertas graduales** cuando detecta cierres oculares prolongados compatibles con un posible microsueño. Registra cada evento y los muestra en un panel con historial, estadísticas y notificaciones **simuladas** al conductor y al supervisor.
+**SOMNUS AI** es un prototipo académico que observa al conductor con una cámara, detecta en tiempo real los cierres de los ojos con MediaPipe (puntaje de parpadeo, D-17; también calcula el EAR) y emite **alertas graduales** cuando detecta cierres oculares prolongados compatibles con un posible microsueño. Registra cada evento y los muestra en un panel con historial, estadísticas y notificaciones **simuladas** al conductor y al supervisor.
 
 Es un **prototipo de demostración**: no diagnostica somnolencia, no está certificado como sistema de seguridad vehicular y no debe usarse mientras se conduce.
 
@@ -13,7 +13,7 @@ La fatiga al volante puede producir microsueños: cierres oculares involuntarios
 ## 3. Justificación
 - **Académica:** integra visión por computador, procesamiento en tiempo real, reglas de decisión, persistencia de datos, interfaz y pruebas.
 - **Social:** la somnolencia es un factor de riesgo reconocido en seguridad vial; un aviso oportuno puede motivar una pausa.
-- **Técnica:** la métrica EAR es simple, explicable y calculable con bibliotecas abiertas.
+- **Técnica:** el puntaje de parpadeo de MediaPipe y la métrica EAR son explicables y se calculan con bibliotecas abiertas, sin entrenar un modelo propio.
 
 ## 4. Objetivos
 
@@ -23,7 +23,7 @@ Desarrollar en una semana un prototipo que detecte cierres oculares prolongados 
 ### Objetivos específicos
 | ID | Objetivo | Responsable | Verificable con |
 |---|---|---|---|
-| OE-1 | Calcular el EAR en tiempo real desde la cámara y medir la duración de los cierres oculares. | Liseth (A) | PT-01 a PT-05, PA-01, PA-02 |
+| OE-1 | Detectar en tiempo real los cierres de los ojos desde la cámara (puntaje de parpadeo y EAR) y medir su duración. | Liseth (A) | PT-01 a PT-05, PA-01, PA-02 |
 | OE-2 | Clasificar los eventos en tres niveles de alerta con reglas configurables. | Lorena (B) | PT-06 a PT-11 |
 | OE-3 | Registrar sesiones, eventos y notificaciones en SQLite. | Lorena (B) | PT-12 a PT-14 |
 | OE-4 | Mostrar estado, historial, estadísticas y notificaciones simuladas en un panel Streamlit. | Sebastián (C) | PT-15, PT-16, PA-04 a PA-06 |
@@ -32,15 +32,15 @@ Desarrollar en una semana un prototipo que detecte cierres oculares prolongados 
 ## 5. Alcance del MVP (1 semana)
 
 ### Incluido
-1. **Monitor en tiempo real** (ventana de OpenCV): cámara, detección facial con MediaPipe, EAR por cuadro, medición de duración de ojos cerrados, alarma sonora (N1).
+1. **Monitor en tiempo real** (ventana de OpenCV): cámara, detección facial con MediaPipe, puntaje de parpadeo y EAR por cuadro, medición de duración de ojos cerrados, alarma sonora (N1).
 2. **Motor de alertas:** niveles N1, N2 y N3 con umbrales configurables.
 3. **Registro:** sesiones, eventos y notificaciones en SQLite.
 4. **Panel** (Streamlit): estado de la sesión, historial, estadísticas reales, tarjeta de llamada simulada (N2) y vista previa del correo al supervisor (N3).
-5. **Pruebas** con pytest para el EAR, la medición de duración, las reglas de niveles y la base de datos.
+5. **Pruebas** con pytest para el EAR, el parpadeo, la medición de duración, las reglas de niveles, la base de datos y el monitor.
 6. **Documentación** y demostración.
 
 ### Incluido si sobra tiempo (S/C)
-- Procesar un **archivo de video** grabado en lugar de la cámara (S). Permite probar sin depender de la iluminación del día de la demo.
+- Procesar un **archivo de video** grabado en lugar de la cámara (S). **Hecho** (RF-03, issue #19): es el plan B de la demo.
 - Lectura en voz alta del mensaje de la llamada simulada (C).
 - Exportar el historial a CSV (C).
 
@@ -52,8 +52,8 @@ Desarrollar en una semana un prototipo que detecte cierres oculares prolongados 
 - Guardar imágenes o video del conductor.
 
 ## 6. Limitaciones
-- El EAR depende de la iluminación, el ángulo de la cámara, las gafas y la forma de los ojos; puede producir falsos positivos y falsos negativos.
-- Los umbrales por defecto (EAR 0.21 y 2 segundos) son puntos de partida, no valores validados.
+- La detección depende de la iluminación, el ángulo de la cámara, las gafas y la forma de los ojos; puede producir falsos positivos y falsos negativos. Con gafas y poca luz no detecta los cierres (medido en 2 personas, PA-09).
+- Los umbrales por defecto (parpadeo 0.62 y 2 segundos, D-17) se calibraron con 2 personas en el PC de la demo: son puntos de partida, no valores validados.
 - Las pruebas se hacen con personas que **simulan** cerrar los ojos, frente al computador o con el vehículo estacionado. Nunca conduciendo.
 - Las notificaciones de N2 y N3 son simuladas: no salen del computador.
 - El sistema solo observa los ojos; no mide otros signos de fatiga como bostezos o cabeceos.
@@ -98,3 +98,5 @@ Desarrollar en una semana un prototipo que detecte cierres oculares prolongados 
 | 1.3 | 23/10/2026 | Estructura del proyecto creada: repositorio nuevo que reutiliza partes del prototipo inicial, guardado en `referencia/`. D-2 se decidirá con una prueba de humo comparativa (MediaPipe frente a dlib-bin), porque el equipo ya instaló dlib-bin sin compilar. | Revisión del código existente |
 | 1.4 | 25/10/2026 | D-2 aprobada: MediaPipe 1.1.1 tras la prueba de humo en los 3 PC (de 25.3 a 29.3 FPS). Se registran D-15 (cada integrante fusiona sus propios PR cuando pytest pasa) y D-16 (la demo se hará en el PC de Liseth). Cierre del Sprint 0. | Prueba de humo (issues #1, #2 y #3) y decisión de la dueña del producto |
 | 1.5 | 27/10/2026 | D-17: el cierre de los ojos se detecta con el parpadeo de MediaPipe (umbral 0.62) y no con el EAR, por las falsas alarmas al mirar hacia abajo. Calibrado con 2 personas, con y sin gafas, y con buena y poca luz; con gafas y poca luz no detecta los cierres (limitación, PA-09). Cambia RN-01 y el contrato de `vision.py` y `timer.py`. | Medición del issue #15 y decisión de la dueña del producto |
+| 1.6 | 28/10/2026 | D-18: se mantiene D-15 (revisión posterior) en todas las etapas. Hoja de ruta reorganizada por fases con criterio de "lista", ideas nuevas de analítica, panel de flota, marco legal y geolocalización (E3-09). Nueva guía `rutina_de_trabajo.md`. | Decisión de la dueña del producto y hallazgos de la semana |
+

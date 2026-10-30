@@ -1,18 +1,18 @@
 # 02 — Requisitos
 
-Todos los requisitos son **propuestas** pendientes de aprobación del equipo.
+Requisitos aprobados como línea base el 23/10/2026 (`01`, sección 10). Los cambios posteriores se registran en el registro de cambios de `01`.
 
 ## 1. Requisitos funcionales
 
 ### Monitor — Liseth (A)
 | ID | Requisito | Prioridad | CU |
 |---|---|---|---|
-| RN-01 | Un ojo se considera cerrado cuando el puntaje de parpadeo de MediaPipe (promedio de ambos ojos) supera el umbral (0.62 por defecto, configurable). Alternativa configurable: EAR promedio menor que 0.21 (D-17). |
+| RF-01 | El operador debe poder iniciar y finalizar una sesión de monitoreo; el sistema registra la hora de inicio y de fin. | M | CU-01, CU-07 |
 | RF-02 | El monitor debe leer cuadros de la cámara del computador. | M | CU-01 |
 | RF-03 | El monitor debe poder leer un archivo de video en lugar de la cámara. | S | CU-01 |
 | RF-04 | El monitor debe detectar el rostro con MediaPipe y mostrar "Rostro no detectado" cuando no lo encuentre. | M | CU-02 |
-| RF-05 | El monitor debe calcular el EAR de ambos ojos en cada cuadro y mostrarlo en la ventana. | M | CU-02 |
-| RF-06 | El monitor debe medir en segundos la duración continua de los ojos cerrados (EAR < umbral). | M | CU-02 |
+| RF-05 | El monitor debe calcular el EAR y el puntaje de parpadeo de ambos ojos en cada cuadro y mostrarlos en la ventana. | M | CU-02 |
+| RF-06 | El monitor debe medir en segundos la duración continua de los ojos cerrados, según la señal de cierre (RN-01). | M | CU-02 |
 | RF-07 | Cuando la duración alcance el umbral de tiempo, el monitor debe registrar un evento de microsueño con duración y EAR mínimo. | M | CU-02 |
 | RF-08 | El monitor debe emitir una alarma sonora (N1) al detectar un evento. | M | CU-02 |
 | RF-09 | El monitor debe mostrar los cuadros por segundo (FPS). | S | CU-02 |
@@ -23,7 +23,7 @@ Todos los requisitos son **propuestas** pendientes de aprobación del equipo.
 | RF-10 | El sistema debe evaluar el nivel N2 con cada nuevo evento según las reglas de `05`. | M | CU-03 |
 | RF-11 | El sistema debe evaluar el nivel N3 con cada nuevo evento según las reglas de `05`. | M | CU-04 |
 | RF-12 | El sistema debe registrar cada notificación (alarma, llamada simulada, correo simulado) con fecha, tipo y contenido. | M | CU-03, CU-04 |
-| RF-13 | Los umbrales (EAR, segundos, eventos y ventanas de tiempo) deben definirse en `config.py`. | M | CU-06 |
+| RF-13 | La señal de cierre y los umbrales (parpadeo, EAR, segundos, eventos y ventanas de tiempo) deben definirse en `config.py`. | M | CU-06 |
 | RF-14 | El sistema debe guardar sesiones, eventos y notificaciones en SQLite. | M | CU-01 a CU-04 |
 
 ### Panel — Sebastián (C)
@@ -42,7 +42,7 @@ Todos los requisitos son **propuestas** pendientes de aprobación del equipo.
 | ID | Categoría | Requisito | Criterio |
 |---|---|---|---|
 | RNF-01 | Rendimiento | El monitor debe procesar el video con fluidez suficiente para la demo. | Objetivo: ≥ 15 FPS en los tres computadores; medir y reportar el valor real. |
-| RNF-02 | Precisión temporal | La duración de los cierres debe medirse con el reloj del sistema (`time.monotonic`), no contando cuadros. | Revisión de código y PT-04. |
+| RNF-02 | Precisión temporal | La duración de los cierres se mide con el reloj del sistema (`time.monotonic`) cuando se usa la cámara, y con el tiempo del propio video (número de cuadro ÷ FPS del archivo) cuando se usa un video (RF-03); nunca con el tiempo que tarda el PC en procesar cada cuadro. | Revisión de código y PT-04. |
 | RNF-03 | Privacidad | No se guardan imágenes ni video; solo valores numéricos y fechas. | Revisión de la base de datos. |
 | RNF-04 | Privacidad | Conductor y vehículo se identifican con alias ficticios (por ejemplo, "Conductor de prueba", "DEMO-001"). | Revisión. |
 | RNF-05 | Robustez | El monitor informa con un mensaje claro si no encuentra la cámara y se cierra sin dejar procesos activos. | PA-03. |
@@ -57,7 +57,7 @@ Todos los requisitos son **propuestas** pendientes de aprobación del equipo.
 ## 3. Reglas de negocio
 | ID | Regla |
 |---|---|
-| RN-01 | Un ojo se considera cerrado cuando el EAR promedio de ambos ojos es menor que el umbral (0.21 por defecto, configurable). |
+| RN-01 | Un ojo se considera cerrado cuando el puntaje de parpadeo de MediaPipe (promedio de ambos ojos) supera el umbral (0.62 por defecto, configurable). Alternativa configurable: EAR promedio menor que 0.21 (D-17). |
 | RN-02 | Un **evento de microsueño** ocurre cuando los ojos permanecen cerrados de forma continua al menos el umbral de tiempo (2.0 s por defecto). Esto excluye los parpadeos normales, que duran fracciones de segundo. |
 | RN-03 | Un evento termina cuando los ojos se abren. Un nuevo evento exige que los ojos se hayan abierto antes. |
 | RN-04 | Cada evento genera N1 (alarma sonora) una sola vez. |
