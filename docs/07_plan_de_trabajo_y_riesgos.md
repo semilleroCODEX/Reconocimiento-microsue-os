@@ -58,6 +58,7 @@ Cada integrante dedica **unas 2 horas diarias** (4 bloques de 30 minutos) durant
 | D-15 | Durante esta semana, cada integrante fusiona sus propios PR cuando las pruebas pasan; la revisión es posterior y no bloquea. | Revisión previa obligatoria | **Aprobada** (dueña del producto) |
 | D-16 | La demostración final se hará en el PC de Liseth Roa: es quien presenta el monitor en vivo y su PC ya está medido (27–28 FPS). | Otro PC del equipo | **Aprobada** (dueña del producto, 25/10/2026) |
 | D-17 | El cierre de los ojos se detecta con el **parpadeo de MediaPipe** (`SENAL_CIERRE = "parpadeo"`, umbral 0.62), no con el EAR. Con el EAR 0.21, mirar hacia abajo genera falsas alarmas en las 8 condiciones medidas. Calibrado en el PC de la demo (D-16) con 2 personas, con y sin gafas, con buena y poca luz: funciona en 6 de 8 condiciones con cualquier umbral entre 0.60 y 0.65. No detecta cierres con gafas y poca luz (limitación, PA-09). | EAR < 0.05: también 6 de 8, pero solo con ese valor exacto | **Aprobada** (dueña del producto, 27/10/2026) |
+| D-18 | Se mantiene D-15 en todas las etapas: cada integrante fusiona sus propios PR cuando `pytest` pasa y la revisión es posterior. Riesgo aceptado: en la Etapa 3 el código llega a conductores reales sin revisión previa (R-10). | Revisión previa en la Etapa 3 | **Aprobada** (dueña del producto, 28/10/2026) |
 
 ## 6. Asignación de frentes y roles
 | Frente | Integrante | Rol transversal |

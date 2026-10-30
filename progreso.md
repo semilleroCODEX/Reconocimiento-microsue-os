@@ -170,6 +170,12 @@
 - Hallazgo: la barra lateral mostraba "Umbral de EAR: 0.21" con D-17; ya lo corrigió Sebastián (PR #59).
 - Siguiente: actualizar el #20 y hacer mis mediciones con `scripts/medir_ojos.py` para D-17.
 
+## Día 4 — 2026-10-28 · Liseth (A)
+- Hecho: issues #18 y #19 cerrados (D-15; la revisión de los PR #51 a #57 queda pendiente y es posterior).
+- Hecho: hoja de ruta (`docs/09`) por fases con criterio de "lista": Etapa 2 (2A Medir, 2B Robustez, 2C Analítica, 2D Producto y notificaciones) y Etapa 3 (3A Bases legales e infraestructura, 3B Piloto controlado, 3C Analítica de flota, 3D Nuevas detecciones). Ideas nuevas: E2-00 (conjunto de validación), E2-07 a E2-12, E3-00 (marco legal), E3-06 a E3-09 (E3-09: geolocalización y punto seguro, propuesta del profe). Apagar el vehículo se descarta por seguridad (sección de condiciones).
+- Decidido (D-18): se mantiene D-15 en todas las etapas; riesgo aceptado en la Etapa 3.
+- Hecho: revisión completa de la documentación (`docs/01` a `docs/10`) para que coincida con D-17, D-18 y RF-03: parpadeo como señal de cierre, modo video, PA-10, plan B de la demo con el video y flujo de revisión posterior. Guía nueva `docs/rutina_de_trabajo.md`. Documentación en versión 1.6.
+- Pendiente: que el equipo opine sobre los criterios de cada fase. Publicar `v0.2.0` cuando se cierren el #14 y el #17.
 
 ## Día 5 — 2026-10-30 · Lorena (B)
 - Hecho: PA-06 verificada y confirmada en el #17, después de los arreglos del PR #59. Revisión del PR #63 (guion de la demo) con 3 puntos desactualizados frente a D-17 y al video del plan B. Reporte del #64 (posible falsa alarma al mirar muy hacia abajo).
