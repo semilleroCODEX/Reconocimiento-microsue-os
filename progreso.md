@@ -169,3 +169,11 @@
 - Desviación del guion: los cierres se hicieron cada 6 a 8 s en lugar de cada 45 s; no afecta la validez.
 - Hallazgo: la barra lateral mostraba "Umbral de EAR: 0.21" con D-17; ya lo corrigió Sebastián (PR #59).
 - Siguiente: actualizar el #20 y hacer mis mediciones con `scripts/medir_ojos.py` para D-17.
+
+
+## Día 5 — 2026-10-30 · Lorena (B)
+- Hecho: PA-06 verificada y confirmada en el #17, después de los arreglos del PR #59. Revisión del PR #63 (guion de la demo) con 3 puntos desactualizados frente a D-17 y al video del plan B. Reporte del #64 (posible falsa alarma al mirar muy hacia abajo).
+- Hallazgo y corrección: si una escritura fallaba (por ejemplo, un nivel no permitido), la conexión quedaba abierta y la base de datos se bloqueaba (`database is locked`); las escrituras siguientes esperaban 5 s y fallaban. Ahora `_conectar` se usa con `with`: guarda si todo sale bien, deshace si hay error y cierra siempre. `obtener_resumen` devuelve None si la sesión no existe, en lugar de fallar.
+- Pruebas nuevas (7): bloqueo tras un error, redondeo al cerrar un evento, sesión inexistente y bordes de las ventanas de N2 y N3 (justo a los 5:00 escala y a los 5:01 ya no). Primero fallaron 2 con el código anterior y pasaron con la corrección. pytest: 55 passed.
+- Nota: el README dice 48 pruebas; ahora son 55 (#21, Sebastián).
+- Siguiente: el #20 cuando Liseth y Sebastián corran pytest; ensayo de la demo (#22).
