@@ -39,9 +39,4 @@ Este guion cuenta la demo con lo que hoy funciona. Las partes que dependen del m
 3. **Si no hay cámara:** el panel con `python scripts/datos_demo.py`, diciendo siempre la frase "datos de demostración".
 
 ## Preguntas que pueden hacer
-- **¿Detecta somnolencia?** No. Detecta cierres oculares prolongados; no diagnostica.
-- **¿Por qué el parpadeo de MediaPipe y no el EAR?** Con el EAR, mirar hacia abajo daba falsas alarmas en las 8 condiciones medidas. El puntaje de parpadeo del modelo de MediaPipe separa mejor las dos posturas: lo calibramos con 2 personas, con y sin gafas y con buena y poca luz (D-17). El EAR se sigue mostrando y guardando.
-- **¿Por qué no entrenaron un modelo propio?** En una semana no hay datos suficientes para entrenarlo y validarlo bien. Es el plan de la Etapa 2, empezando por un conjunto de validación (E2-00 en `docs/09`).
-- **¿Y las llamadas y correos reales?** Quedan para una etapa posterior y requieren consentimiento del conductor y asesoría legal (`docs/09`).
-- **¿Por qué no apaga el vehículo?** Apagar el motor en marcha puede causar el accidente que se busca evitar. La siguiente etapa propone indicar el punto seguro más cercano para descansar (E3-09).
-- **¿Qué pasa si falla la cámara?** El monitor muestra un mensaje claro y sale sin crear una sesión vacía (PA-03, probado).
+Las respuestas están en `11_preguntas_y_respuestas.md`, que es la única lista de preguntas del proyecto, para que no haya dos versiones que se contradigan. Antes de la demo, cada integrante la lee completa.
