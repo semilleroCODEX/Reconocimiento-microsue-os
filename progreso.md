@@ -157,6 +157,11 @@
 - pytest: 48 passed.
 - Siguiente: issue #16 (PA-04 y PA-05 en mi PC), mis mediciones con `scripts/medir_ojos.py` para D-17 y actualizar el #20.
 
+## Día 4 — 2026-10-28 · Sebastián (C)
+- Hecho: issue #17 (PR #59), la barra lateral del panel muestra la señal que decide el cierre y su umbral (`SENAL_CIERRE` y `UMBRAL_PARPADEO`, hoy parpadeo 0.62) leídos de `config.py`, en lugar de "Umbral de EAR: 0.21" que ya no era el que se usaba (D-17). Se oculta el botón "Deploy" de Streamlit, que sale en inglés (RNF-06), con `.streamlit/config.toml`. pytest: 48 passed.
+- Hecho: issue #14, aprobado por Liseth en el PR #47; PA-04 y PA-05 superados con el monitor (#12) y la conexión de alertas (#13).
+- Pendiente: mis mediciones del #15 con `scripts/medir_ojos.py`; actualizar el README y el guion de la demo ahora que el monitor funciona (#21); ensayo de la demo (#22).
+- Siguiente: actualizar el guion y el README (#21) y ensayar mi parte de la demo.
 
 ## Día 4 (cont.) — 2026-10-28 · Lorena (B)
 - Hecho: issue #16. PA-04 y PA-05 superadas en mi PC (Windows, Python 3.12.10), con monitor y panel, sesión 3, señal de parpadeo (D-17). FPS promedio 28.9.
@@ -171,3 +176,10 @@
 - Decidido (D-18): se mantiene D-15 en todas las etapas; riesgo aceptado en la Etapa 3.
 - Hecho: revisión completa de la documentación (`docs/01` a `docs/10`) para que coincida con D-17, D-18 y RF-03: parpadeo como señal de cierre, modo video, PA-10, plan B de la demo con el video y flujo de revisión posterior. Guía nueva `docs/rutina_de_trabajo.md`. Documentación en versión 1.6.
 - Pendiente: que el equipo opine sobre los criterios de cada fase. Publicar `v0.2.0` cuando se cierren el #14 y el #17.
+
+## Día 5 — 2026-10-30 · Lorena (B)
+- Hecho: PA-06 verificada y confirmada en el #17, después de los arreglos del PR #59. Revisión del PR #63 (guion de la demo) con 3 puntos desactualizados frente a D-17 y al video del plan B. Reporte del #64 (posible falsa alarma al mirar muy hacia abajo).
+- Hallazgo y corrección: si una escritura fallaba (por ejemplo, un nivel no permitido), la conexión quedaba abierta y la base de datos se bloqueaba (`database is locked`); las escrituras siguientes esperaban 5 s y fallaban. Ahora `_conectar` se usa con `with`: guarda si todo sale bien, deshace si hay error y cierra siempre. `obtener_resumen` devuelve None si la sesión no existe, en lugar de fallar.
+- Pruebas nuevas (7): bloqueo tras un error, redondeo al cerrar un evento, sesión inexistente y bordes de las ventanas de N2 y N3 (justo a los 5:00 escala y a los 5:01 ya no). Primero fallaron 2 con el código anterior y pasaron con la corrección. pytest: 55 passed.
+- Nota: el README dice 48 pruebas; ahora son 55 (#21, Sebastián).
+- Siguiente: el #20 cuando Liseth y Sebastián corran pytest; ensayo de la demo (#22).

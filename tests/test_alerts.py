@@ -83,3 +83,24 @@ def test_contenido_correo_sigue_la_plantilla():
     assert "Estado: PENDIENTE DE VERIFICACIÓN" in correo
     # Debe aclarar que es un prototipo y que no se envió
     assert "No se ha enviado a ningún destinatario." in correo
+
+def test_borde_n2_con_el_tercer_evento_justo_a_los_5_minutos():
+    # La ventana de N2 incluye el borde: 3 eventos en exactamente 5:00 todavía cuentan (RN-05)
+    eventos = [hora("10:00:00"), hora("10:02:00"), hora("10:05:00")]
+    assert alerts.evaluar_nivel(eventos, [], hora("10:05:00")) == "N2"
+
+
+def test_borde_n2_un_segundo_despues_de_la_ventana():
+    # A las 5:01 el primer evento ya salió de la ventana: solo cuentan 2
+    eventos = [hora("10:00:00"), hora("10:02:00"), hora("10:05:01")]
+    assert alerts.evaluar_nivel(eventos, [], hora("10:05:01")) is None
+
+
+def test_borde_n3_justo_a_los_5_minutos_de_la_n2():
+    # Un evento exactamente 5:00 después de la N2 todavía escala a N3 (RN-06)
+    assert alerts.evaluar_nivel([hora("10:10:00")], [("N2", hora("10:05:00"))], hora("10:10:00")) == "N3"
+
+
+def test_borde_n3_un_segundo_despues_de_la_ventana():
+    # A las 5:01 de la N2 ya no hay escalamiento a N3
+    assert alerts.evaluar_nivel([hora("10:10:01")], [("N2", hora("10:05:00"))], hora("10:10:01")) is None

@@ -193,3 +193,31 @@ def test_resumen_ignora_el_evento_abierto(ruta_bd):
     assert resumen["duracion_promedio"] == 2.5
     # Con un solo evento, el mensaje va en singular
     assert resumen["mensaje"] == "1 evento registrado"
+
+def test_un_error_no_deja_bloqueada_la_base(ruta_bd):
+    # Una sesión con un evento abierto
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    evento_id = database.registrar_evento(ruta_bd, sesion_id, "2026-10-30 10:00:00")
+    # Un nivel que no existe ("N4") debe ser rechazado por la regla CHECK de la tabla
+    with pytest.raises(sqlite3.IntegrityError):
+        database.registrar_notificacion(ruta_bd, evento_id, "N4", "alarma", "Prueba", "emitida")
+    # Después del error, la base debe seguir aceptando escrituras (no puede quedar bloqueada)
+    database.cerrar_evento(ruta_bd, evento_id, 2.50, 0.120)
+    resumen = database.obtener_resumen(ruta_bd, sesion_id)
+    assert resumen["total_eventos"] == 1
+
+
+def test_cerrar_evento_redondea_los_valores(ruta_bd):
+    # La duración se guarda con 2 decimales y el EAR con 3 (diccionario de datos, docs/04)
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    evento_id = database.registrar_evento(ruta_bd, sesion_id, "2026-10-30 10:00:00")
+    database.cerrar_evento(ruta_bd, evento_id, 2.456, 0.12345)
+    conexion = sqlite3.connect(ruta_bd)
+    fila = conexion.execute("SELECT duracion_s, ear_minimo FROM evento WHERE id = ?", (evento_id,)).fetchone()
+    conexion.close()
+    assert fila == (2.46, 0.123)
+
+
+def test_resumen_de_una_sesion_que_no_existe(ruta_bd):
+    # Pedir el resumen de una sesión inexistente devuelve None en lugar de fallar
+    assert database.obtener_resumen(ruta_bd, 999) is None

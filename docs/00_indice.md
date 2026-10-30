@@ -18,7 +18,8 @@
 | 8 | `08_gestion_del_equipo.md` | Roles, flujo de Git en equipo, reglas y plantillas | 10 min |
 | 9 | `09_hoja_de_ruta.md` | Etapas 2 y 3 por fases, con su criterio de "lista": analítica, panel de flota, marco legal y geolocalización | 5 min |
 | 10 | `10_guion_de_la_demo.md` | Guion de la demo de 5 a 7 minutos, con plan B si el monitor no funciona | 3 min |
-| 11 | `rutina_de_trabajo.md` | Paso a paso de cada sesión: empezar, probar, cerrar y problemas comunes | 5 min |
+| 11 | `11_preguntas_y_respuestas.md` | Respuestas cortas a las preguntas probables de la sustentación, con su fuente | 5 min |
+| 12 | `rutina_de_trabajo.md` | Paso a paso de cada sesión: empezar, probar, cerrar y problemas comunes | 5 min |
 
 **Revisión sugerida:** cada integrante lee todo el día 1 (≈ 1 hora). En la reunión de arranque de 30 minutos el equipo conoce las decisiones aprobadas (`07`, sección 5) y asigna los frentes A y B.
 
