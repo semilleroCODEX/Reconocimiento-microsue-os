@@ -3,9 +3,9 @@
 | Sprint | Días | Estado |
 |---|---|---|
 | 0 — Arranque | 1 | Cerrado (`v0.0.1`) |
-| 1 — Piezas solas | 2–3 | Cerrado |
-| 2 — Integración | 4–5 | En curso |
-| 3 — Cierre | 6–7 | Pendiente |
+| 1 — Piezas solas | 2–3 | Cerrado (sin etiqueta propia: sus piezas entran en `v0.2.0`) |
+| 2 — Integración | 4–5 | Cerrado (`v0.2.0`, 30/10/2026) |
+| 3 — Cierre | 6–7 | En curso |
 
 > Días del calendario: el día 1 fue el 25/10/2026. El equipo va adelantado respecto al plan de `docs/07`.
 
@@ -189,3 +189,9 @@
 - Hecho: `config.py` con `UMBRAL_PARPADEO = 0.64` y prueba nueva del caso #64 en `test_timer.py`. pytest: 56 passed. En vivo (sesión 18): mirar muy abajo sin evento; cierres con y sin gafas detectados.
 - Hecho: documentación en versión 1.7.
 - Pendiente: que Lorena pruebe en su PC con la mirada muy baja. Publicar `v0.2.0`.
+
+## Día 6 (cont.) — 2026-10-30 · Liseth (A)
+- Hecho: publicada `v0.2.0`; Sprint 2 cerrado. Los bloqueantes (#13, #14, #16 y #17) quedaron cerrados. PA-06 confirmado con el panel actual: sin el botón Deploy y con la señal de parpadeo y el umbral 0.64 en la barra lateral.
+- Hecho: PR #67 (documentación 1.6), #68 (preguntas en `docs/11`), #70 (D-19, umbral 0.64) y #71 (guion de la demo combinado: retoma el PR #63 y conserva sus aportes).
+- Hecho: respuesta al profe redactada sobre la geolocalización: E3-09 en la hoja de ruta; apagar el vehículo se descarta por seguridad.
+- Pendiente: Sprint 3 (#20 pruebas finales, #21 README final y guion, #22 ensayo de la demo) y `v1.0.0`. Lorena prueba el umbral 0.64 en su PC. Guardar la señal en la sesión (Lorena con Liseth). Decisiones tras las pruebas del MVP: correo real de prueba y diseño premium del panel.
