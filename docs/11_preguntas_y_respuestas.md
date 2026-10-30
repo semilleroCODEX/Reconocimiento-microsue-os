@@ -25,10 +25,10 @@ MediaPipe Face Landmarker, un modelo ya entrenado, ubica 478 puntos del rostro y
 En una semana no había datos ni tiempo para entrenar y validar uno. Usamos un modelo ya entrenado y pusimos el esfuerzo en **medir y calibrar**: elegir la señal y el umbral con datos. La hoja de ruta empieza justamente por reunir un conjunto de validación (E2-00) antes de pensar en un modelo que combine varias señales (E2-03 y E2-04). Ver `09`.
 
 **¿Por qué cambiaron del EAR al parpadeo?**
-Con el EAR (apertura del ojo) y umbral 0.21, mirar hacia abajo se confundía con ojos cerrados: falló en las 8 condiciones medidas. Con el puntaje de parpadeo y umbral 0.62 funcionó en 6 de 8, y es estable entre 0.60 y 0.65. Decisión D-17. Ver `05`, sección 1b, y `07`, sección 5.
+Con el EAR (apertura del ojo) y umbral 0.21, mirar hacia abajo se confundía con ojos cerrados: falló en las 8 condiciones medidas. Con el puntaje de parpadeo funcionó en 6 de 8. Después, una tercera persona tuvo una falsa alarma mirando muy hacia abajo, y con 10 mediciones subimos el umbral a 0.64: funciona en 8 de 10 condiciones (D-17 y D-19). Ver `05`, sección 1b, y `07`, sección 5.
 
 **¿Cómo se midió?**
-Con `scripts/medir_ojos.py`: 2 personas, con y sin gafas, con buena y poca luz, en tres posturas (de frente, mirando abajo y ojos cerrados). Luego se simuló el temporizador cuadro por cuadro. Ver `progreso.md` del 27/10.
+Con `scripts/medir_ojos.py`: 3 personas, con y sin gafas, con buena y poca luz, en tres posturas (de frente, mirando abajo y ojos cerrados). Luego se simuló el temporizador cuadro por cuadro. Ver `progreso.md` del 27/10.
 
 **¿Cómo funcionan las alertas?**
 N1: alarma con 2 s de ojos cerrados. N2: llamada simulada con 3 eventos en 5 minutos. N3: correo simulado al supervisor con un evento más en los 5 minutos siguientes a una N2. Un mismo nivel no se repite antes de 5 minutos. Ver `05`, sección 3.
@@ -57,7 +57,7 @@ Si está ocupada o no existe, el monitor muestra un mensaje claro y sale sin cre
 - Con gafas y poca luz no detecta el cierre, por el reflejo de la pantalla en los lentes (PA-09).
 - No distingue un cierre voluntario de un microsueño real.
 - Un cabeceo puede sacar el rostro del cuadro.
-- Mirar muy hacia abajo puede acercarse al umbral (#64, en análisis).
+- El margen del umbral es estrecho: mirar muy hacia abajo lo acerca en algunas personas (corregido con D-19, issue #64).
 Ver `05`, sección 5, y el README.
 
 ## 4. Privacidad y ética

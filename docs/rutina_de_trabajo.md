@@ -96,7 +96,7 @@ python src/monitor.py
 | Tapar la cara | "Rostro no detectado" |
 | Presionar `q` | "Monitor cerrado" y FPS promedio en la consola |
 
-La línea de abajo de la ventana muestra la regla activa (por ejemplo, "Cerrado si parpadeo > 0.62").
+La línea de abajo de la ventana muestra la regla activa (por ejemplo, "Cerrado si parpadeo > 0.64").
 
 ### 2.3 · Flujo completo: monitor y panel (5 minutos · PA-02, PA-04, PA-05)
 Abrir **dos terminales** (botón **+** del panel de terminales), ambas con `(.venv)`.

@@ -53,7 +53,7 @@ Desarrollar en una semana un prototipo que detecte cierres oculares prolongados 
 
 ## 6. Limitaciones
 - La detección depende de la iluminación, el ángulo de la cámara, las gafas y la forma de los ojos; puede producir falsos positivos y falsos negativos. Con gafas y poca luz no detecta los cierres (medido en 2 personas, PA-09).
-- Los umbrales por defecto (parpadeo 0.62 y 2 segundos, D-17) se calibraron con 2 personas en el PC de la demo: son puntos de partida, no valores validados.
+- Los umbrales por defecto (parpadeo 0.64 y 2 segundos, D-17 y D-19) se calibraron con 3 personas en el PC de la demo: son puntos de partida, no valores validados.
 - Las pruebas se hacen con personas que **simulan** cerrar los ojos, frente al computador o con el vehículo estacionado. Nunca conduciendo.
 - Las notificaciones de N2 y N3 son simuladas: no salen del computador.
 - El sistema solo observa los ojos; no mide otros signos de fatiga como bostezos o cabeceos.
@@ -99,4 +99,5 @@ Desarrollar en una semana un prototipo que detecte cierres oculares prolongados 
 | 1.4 | 25/10/2026 | D-2 aprobada: MediaPipe 1.1.1 tras la prueba de humo en los 3 PC (de 25.3 a 29.3 FPS). Se registran D-15 (cada integrante fusiona sus propios PR cuando pytest pasa) y D-16 (la demo se hará en el PC de Liseth). Cierre del Sprint 0. | Prueba de humo (issues #1, #2 y #3) y decisión de la dueña del producto |
 | 1.5 | 27/10/2026 | D-17: el cierre de los ojos se detecta con el parpadeo de MediaPipe (umbral 0.62) y no con el EAR, por las falsas alarmas al mirar hacia abajo. Calibrado con 2 personas, con y sin gafas, y con buena y poca luz; con gafas y poca luz no detecta los cierres (limitación, PA-09). Cambia RN-01 y el contrato de `vision.py` y `timer.py`. | Medición del issue #15 y decisión de la dueña del producto |
 | 1.6 | 28/10/2026 | D-18: se mantiene D-15 (revisión posterior) en todas las etapas. Hoja de ruta reorganizada por fases con criterio de "lista", ideas nuevas de analítica, panel de flota, marco legal y geolocalización (E3-09). Nueva guía `rutina_de_trabajo.md`. | Decisión de la dueña del producto y hallazgos de la semana |
+| 1.7 | 30/10/2026 | D-19: el umbral de parpadeo sube de 0.62 a 0.64 para evitar la falsa alarma al mirar muy hacia abajo (issue #64). Calibrado con 3 personas y 10 mediciones. | Hallazgo de calidad de Lorena y decisión de la dueña del producto |
 
