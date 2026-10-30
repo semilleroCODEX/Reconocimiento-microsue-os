@@ -8,7 +8,7 @@ Este guion presenta el funcionamiento actual de SOMNUS AI, incluyendo la integra
 * Activar el entorno: `.venv\Scripts\activate`.
 * Crear datos de demostración: `python scripts/datos_demo.py`.
 * Abrir el panel: `streamlit run src/panel.py`, y dejar la pestaña lista en el navegador.
-* Comprobar que la cámara no la utiliza otro programa (Teams, navegador, Cámara de Windows) y que hay buena iluminación frente al rostro. Con gafas y poca luz el sistema puede presentar dificultades para detectar los cierres (D-17, PA-09).
+* Comprobar que la cámara no la utiliza otro programa (Teams, navegador, Cámara de Windows) y que hay buena iluminación frente al rostro. Con gafas y poca luz el sistema no detecta los cierres (medido, D-17, PA-09).
 * Tener `pytest` ejecutado previamente para mostrar el resultado sin esperar.
 
 ## Guion con tiempos
@@ -16,11 +16,11 @@ Este guion presenta el funcionamiento actual de SOMNUS AI, incluyendo la integra
 | Tiempo      | Parte                       | Quién      | Qué se dice y se muestra                                                                                                                                                                                                                                                                                                        |
 | ----------- | --------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0:00 a 0:40 | 1. Presentación             | Cualquiera | Nombre del proyecto (SOMNUS AI) y del equipo. Aviso: es un prototipo académico, no diagnostica somnolencia y no debe probarse conduciendo.                                                                                                                                                                                      |
-| 0:40 a 1:40 | 2. El problema y la idea    | Cualquiera | Los microsueños son cierres oculares de pocos segundos que el conductor no siempre percibe. La cámara analiza los puntos faciales con MediaPipe, calcula el EAR y estima si los ojos están cerrados. Si permanecen cerrados durante 2 segundos o más, se registra un evento y se activa una alarma N1.                          |
+| 0:40 a 1:40 | 2. El problema y la idea    | Cualquiera | Los microsueños son cierres oculares de pocos segundos que el conductor no siempre percibe. La cámara analiza el rostro, usa el puntaje de parpadeo de MediaPipe para saber si los ojos están cerrados y también muestra el EAR. Si permanecen cerrados durante 2 segundos o más, se registra un evento y se activa una alarma N1.                          |
 | 1:40 a 2:25 | 3. Cómo está hecho          | Cualquiera | Dos componentes que se comunican mediante una base de datos SQLite: el monitor (OpenCV y MediaPipe) y el panel (Streamlit). El monitor registra sesiones y eventos, mientras que el sistema de alertas evalúa el escalamiento N2/N3. Mostrar el esquema de `docs/04_arquitectura_y_datos.md`.                                   |
 | 2:25 a 4:10 | 4. Demo del panel           | Sebastián  | Mostrar el panel abierto (ver detalle abajo).                                                                                                                                                                                                                                                                                   |
 | 4:10 a 5:40 | 5. Demo del monitor en vivo | Liseth     | Mostrar la cámara con EAR y FPS en pantalla. Cerrar los ojos durante aproximadamente 3 segundos; comprobar la activación de la alarma y la aparición del evento en el panel.                                                                                                                                                    |
-| 5:40 a 6:25 | 6. Límites y privacidad     | Lorena     | Con gafas y poca luz el sistema puede presentar dificultades para detectar los cierres (medido en 2 personas, PA-09) y los cabeceos pueden sacar el rostro del cuadro. El sistema no distingue cerrar los ojos a propósito de un microsueño real. No se guardan imágenes ni videos, solo números y fechas, con alias ficticios. |
+| 5:40 a 6:25 | 6. Límites y privacidad     | Lorena     | Con gafas y poca luz el sistema no detecta los cierres (medido en 2 personas, PA-09); mirar muy hacia abajo sigue en estudio (#64) y los cabeceos pueden sacar el rostro del cuadro. El sistema no distingue cerrar los ojos a propósito de un microsueño real. No se guardan imágenes ni videos, solo números y fechas, con alias ficticios. |
 | 6:25 a 7:00 | 7. Cierre                   | Cualquiera | Explicar qué se logró y qué sigue de acuerdo con la hoja de ruta (`docs/09_hoja_de_ruta.md`). Preguntas.                                                                                                                                                                                                                        |
 
 ## Detalle de la parte 4: demo del panel (Sebastián)
@@ -43,16 +43,14 @@ Este guion presenta el funcionamiento actual de SOMNUS AI, incluyendo la integra
 ## Preguntas que pueden hacer
 
 * **¿Detecta somnolencia?** No. Detecta cierres oculares prolongados; no diagnostica.
-* **¿Por qué EAR y no un modelo entrenado?** Es simple, explicable y se calcula con bibliotecas abiertas (`docs/01`).
+* **¿Por qué no un modelo propio?** Usamos un modelo ya entrenado (MediaPipe) y elegimos la señal y el umbral midiendo: el EAR 0.21 no pasó ninguna de 8 condiciones y el parpadeo pasó 6.
 * **¿Y las llamadas y correos reales?** Quedan para una etapa posterior y requieren consentimiento del conductor y asesoría legal (`docs/09`).
 * **¿Qué pasa si falla la cámara?** El monitor debe mostrar un mensaje claro y cerrar ordenadamente (RNF-05).
 
-## Alternativa adicional con video (RF-03, pendiente de disponibilidad)
+## Plan B con video (RF-03, PA-10)
 
-Si el equipo consigue y verifica un video de demostración con buena iluminación, se podrá utilizar el modo de reproducción del monitor:
+Si la cámara o la luz fallan durante la demo, el mismo flujo se muestra con un video grabado. Está disponible **solo en el computador de la demo** (D-16), donde Liseth lo verificó el 27/10 (PR #57, sesión 15: 4 cierres, con N2 en el tercero y N3 en el cuarto).
 
 `python src/monitor.py --video data\demo.mp4`
 
-Antes de utilizar esta alternativa, comprobar que `data\demo.mp4` exista en el computador de la presentación y que su contenido haya sido validado.
-
-El video no debe subirse a GitHub, de acuerdo con la decisión D-6. Esta alternativa queda pendiente de conseguir y verificar; no debe considerarse disponible para la demostración hasta realizar esa comprobación.
+Antes de la demo, comprobar que `data\demo.mp4` exista en el computador de la presentación. El video no se sube a GitHub (D-6).
