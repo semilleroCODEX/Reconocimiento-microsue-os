@@ -183,3 +183,9 @@
 - Pruebas nuevas (7): bloqueo tras un error, redondeo al cerrar un evento, sesión inexistente y bordes de las ventanas de N2 y N3 (justo a los 5:00 escala y a los 5:01 ya no). Primero fallaron 2 con el código anterior y pasaron con la corrección. pytest: 55 passed.
 - Nota: el README dice 48 pruebas; ahora son 55 (#21, Sebastián).
 - Siguiente: el #20 cuando Liseth y Sebastián corran pytest; ensayo de la demo (#22).
+
+## Día 6 — 2026-10-30 · Liseth (A)
+- Decidido (D-19): el umbral de parpadeo sube de 0.62 a 0.64. Con los CSV de Lorena (issue #64), simulando el temporizador con 10 mediciones de 3 personas: 0.62 a 0.65 pasan 8 de 10 condiciones (fallan solo gafas con poca luz); con 0.64 la mirada muy baja de Lorena queda con 1 % de cuadros sobre el umbral y sin tramos seguidos. Nota: en la medición de las 19:40, Lorena cerró los ojos 2.2 s al empezar la fase "de frente"; ese tramo se excluyó.
+- Hecho: `config.py` con `UMBRAL_PARPADEO = 0.64` y prueba nueva del caso #64 en `test_timer.py`. pytest: 56 passed. En vivo (sesión 18): mirar muy abajo sin evento; cierres con y sin gafas detectados.
+- Hecho: documentación en versión 1.7.
+- Pendiente: que Lorena pruebe en su PC con la mirada muy baja. Publicar `v0.2.0`.

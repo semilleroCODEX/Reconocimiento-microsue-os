@@ -81,8 +81,8 @@ OJOS_CERRADOS = {"ear": 0.02, "parpadeo": 0.74}
 
 
 def temporizador_parpadeo():
-    # Temporizador que decide el cierre con el parpadeo y el umbral calibrado (D-17)
-    return TemporizadorCierre(umbral_ear=0.21, umbral_segundos=2.0, senal="parpadeo", umbral_parpadeo=0.62)
+    # Temporizador que decide el cierre con el parpadeo y el umbral calibrado (D-19)
+    return TemporizadorCierre(umbral_ear=0.21, umbral_segundos=2.0, senal="parpadeo", umbral_parpadeo=0.64)
 
 
 def eventos(t, valores, segundos=3.0):
@@ -113,3 +113,9 @@ def test_senal_desconocida_o_sin_umbral_da_error():
         TemporizadorCierre(0.21, 2.0, senal="parpadeos")
     with pytest.raises(ValueError):
         TemporizadorCierre(0.21, 2.0, senal="parpadeo")
+
+def test_mirada_muy_baja_no_da_falsa_alarma_con_el_umbral_d19():
+    # Caso del issue #64 (Lorena, mirada muy baja): parpadeo cerca de 0.63 durante 3 s
+    muy_abajo = {"ear": 0.076, "parpadeo": 0.63}
+    # Con el umbral de D-19 (0.64) no hay evento
+    assert eventos(temporizador_parpadeo(), muy_abajo) == 0

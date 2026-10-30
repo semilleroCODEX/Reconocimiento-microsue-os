@@ -35,7 +35,7 @@
 | Archivo | Responsable | Qué prueba | RF/RN |
 |---|---|---|---|
 | `test_vision.py` | A | `calcular_parpadeo` promedia ambos ojos e ignora otros gestos; sin rostro, `parpadeo` es `None`. | RF-05, D-17 |
-| `test_timer.py` | A | Mirar hacia abajo da falsa alarma con el EAR 0.21 pero no con el parpadeo 0.62; un cierre real con parpadeo genera un evento y guarda el EAR mínimo. | RN-01, D-17 |
+| `test_timer.py` | A | Mirar hacia abajo da falsa alarma con el EAR 0.21 pero no con el parpadeo 0.64; la mirada muy baja del issue #64 tampoco; un cierre real con parpadeo genera un evento y guarda el EAR mínimo. | RN-01, D-17, D-19 |
 | `test_config.py` | A | `SENAL_CIERRE` es "ear" o "parpadeo" y `UMBRAL_PARPADEO` está entre 0.50 y 0.80. | RF-13 |
 | `test_monitor.py` | A | Estado en pantalla y FPS; N1 una vez por evento; N2 en el evento 3 y N3 en el 4, con el correo al cerrarse el evento; sesión finalizada; espera del video y fuente guardada. | RF-03, RF-07, RF-08, RF-12 |
 | `test_database.py` | B | `obtener_resumen` ignora un evento abierto (sin duración) y no da error. | RF-16 |

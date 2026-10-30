@@ -48,7 +48,7 @@ flowchart LR
 - **Precondiciones:** sesión activa.
 - **Flujo principal:**
   1. En cada cuadro, el sistema detecta el rostro y calcula el puntaje de parpadeo y el EAR.
-  2. Si los ojos están cerrados según la señal de cierre (RN-01: parpadeo > 0.62 por defecto), inicia o continúa el temporizador de ojos cerrados.
+  2. Si los ojos están cerrados según la señal de cierre (RN-01: parpadeo > 0.64 por defecto), inicia o continúa el temporizador de ojos cerrados.
   3. Al alcanzar 2.0 s, registra un evento y emite la alarma sonora.
   4. Cuando los ojos se abren, guarda la duración total y el EAR mínimo del evento.
   5. El motor de alertas evalúa N2 y N3.

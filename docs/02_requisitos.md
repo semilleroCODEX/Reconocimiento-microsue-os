@@ -57,7 +57,7 @@ Requisitos aprobados como línea base el 23/10/2026 (`01`, sección 10). Los cam
 ## 3. Reglas de negocio
 | ID | Regla |
 |---|---|
-| RN-01 | Un ojo se considera cerrado cuando el puntaje de parpadeo de MediaPipe (promedio de ambos ojos) supera el umbral (0.62 por defecto, configurable). Alternativa configurable: EAR promedio menor que 0.21 (D-17). |
+| RN-01 | Un ojo se considera cerrado cuando el puntaje de parpadeo de MediaPipe (promedio de ambos ojos) supera el umbral (0.64 por defecto, configurable; D-19). Alternativa configurable: EAR promedio menor que 0.21 (D-17). |
 | RN-02 | Un **evento de microsueño** ocurre cuando los ojos permanecen cerrados de forma continua al menos el umbral de tiempo (2.0 s por defecto). Esto excluye los parpadeos normales, que duran fracciones de segundo. |
 | RN-03 | Un evento termina cuando los ojos se abren. Un nuevo evento exige que los ojos se hayan abierto antes. |
 | RN-04 | Cada evento genera N1 (alarma sonora) una sola vez. |

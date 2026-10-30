@@ -1,7 +1,7 @@
 # SOMNUS AI — Documentación de la Fase 1 (Análisis y diseño)
 
 > **Estado:** **aprobada** el 23/10/2026 (decisiones tomadas por el mentor por delegación de la dueña del producto). Alcance congelado. Ningún requisito ha sido validado con conductores, empresas ni expertos.
-> **Versión:** 1.6 — 28/10/2026 (D-18 y hoja de ruta por fases)
+> **Versión:** 1.7 — 30/10/2026 (D-19: umbral de parpadeo 0.64).
 > **Plazo del proyecto:** 1 semana (7 días) · **Equipo:** Liseth Roa (monitor, dueña del producto), Lorena Castro (alertas y datos, calidad) y Sebastián Gil (panel, integrador)
 
 ## Cómo leer esta carpeta

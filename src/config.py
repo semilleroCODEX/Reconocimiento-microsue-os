@@ -37,9 +37,9 @@ SENAL_CIERRE = "parpadeo"
 UMBRAL_EAR = 0.21
 
 # Por encima de este puntaje (0 a 1) el ojo se considera cerrado (con SENAL_CIERRE = "parpadeo").
-# Calibrado el 27/10 en el PC de la demo (D-16): 2 personas, con y sin gafas, buena y poca luz.
-# Funciona de 0.60 a 0.65; 0.62 deja margen hacia ambos lados (scripts/medir_ojos.py, #15)
-UMBRAL_PARPADEO = 0.62
+# Calibrado con 3 personas (10 mediciones: con y sin gafas, buena y poca luz), decisiones D-17 y D-19.
+# Funciona de 0.62 a 0.65; 0.64 evita la falsa alarma al mirar muy abajo (#64) sin partir los cierres con gafas
+UMBRAL_PARPADEO = 0.64
 
 # Segundos continuos con los ojos cerrados para registrar un evento
 UMBRAL_SEGUNDOS = 2.0
