@@ -11,24 +11,29 @@ EAR = ( |p2 − p6| + |p3 − p5| ) / ( 2 × |p1 − p4| )
 
 Con el ojo abierto el EAR suele estar alrededor de 0.25 a 0.35; al cerrarse cae cerca de 0. El sistema usa el **promedio de ambos ojos**. Es la misma fórmula del código actual del equipo; con MediaPipe solo cambian los índices de los puntos, que se fijarán y documentarán en `vision.py` el día 1.
 
+## 1b. Puntaje de parpadeo (señal por defecto, D-17)
+Además de los puntos del rostro, el modelo de MediaPipe entrega puntajes de gestos entre 0 y 1 (*blendshapes*). El sistema usa el **promedio de `eyeBlinkLeft` y `eyeBlinkRight`**: cerca de 0 con el ojo abierto y alrededor de 0.70 a 0.80 con el ojo cerrado.
+
+**Por qué reemplaza al EAR como señal de cierre:** al mirar hacia abajo el párpado baja y el EAR cae por debajo de 0.21, lo que generaba falsas alarmas. En la calibración del 27/10 (2 personas, con y sin gafas, con buena y poca luz, simulando el temporizador cuadro por cuadro), el EAR 0.21 falló en las 8 condiciones y el parpadeo funcionó en 6 de 8 con cualquier umbral entre 0.60 y 0.65; se eligió 0.62. El 28/10 una tercera persona, mirando muy hacia abajo, tuvo una falsa alarma con 0.62 (issue #64); con 10 mediciones de 3 personas, el umbral se subió a 0.64 (D-19), que funciona en 8 de 10 condiciones. Las 2 condiciones que fallan son gafas con poca luz (PA-09). El EAR se sigue calculando, mostrando y guardando como EAR mínimo de cada evento.
+
 ## 2. Parámetros (en `config.py`)
 | Parámetro | Valor por defecto | Rango sugerido | Significado |
 |---|---|---|---|
-| `UMBRAL_EAR` | 0.21 | 0.15 – 0.30 | Por debajo, el ojo se considera cerrado. |
+| `UMBRAL_EAR` | 0.21 | 0.15 – 0.30 | Solo con `SENAL_CIERRE = "ear"`: por debajo, el ojo se considera cerrado. |
 | `SENAL_CIERRE` | `"parpadeo"` | `"parpadeo"` o `"ear"` | Señal que decide si el ojo está cerrado (D-17). |
-| `UMBRAL_PARPADEO` | 0.62 | 0.50 – 0.80 | Por encima, el ojo se considera cerrado. Calibrado el 27/10 (D-17). |
+| `UMBRAL_PARPADEO` | 0.64 | 0.50 – 0.80 | Por encima, el ojo se considera cerrado. Calibrado con 3 personas (D-17 y D-19). |
 | `UMBRAL_SEGUNDOS` | 2.0 | 1.0 – 3.0 | Duración mínima continua para registrar un evento. |
 | `EVENTOS_PARA_N2` | 3 | 2 – 5 | Eventos necesarios para la llamada simulada. |
 | `VENTANA_N2_MIN` | 5 | 3 – 15 | Ventana en minutos para contar eventos. |
 | `VENTANA_N3_MIN` | 5 | 3 – 15 | Minutos después de una N2 en los que un nuevo evento escala a N3. |
 | `ENFRIAMIENTO_MIN` | 5 | 3 – 15 | Minutos sin repetir el mismo nivel. |
 
-Los valores son **propuestas** que se calibrarán el día 5 con pruebas controladas.
+El umbral de parpadeo se calibró el 27/10 (D-17). Los demás valores son **propuestas** de partida; los de escalamiento se verificaron con PA-04 y PA-05.
 
 ## 3. Niveles
 | Nivel | Condición | Acción | Canal en el MVP |
 |---|---|---|---|
-| **N1** | Ojos cerrados ≥ 2.0 s continuos | Alarma sonora | Altavoz del computador |
+| **N1** | Ojos cerrados ≥ 2.0 s continuos (según la señal de cierre) | Alarma sonora | Altavoz del computador |
 | **N2** | ≥ 3 eventos en 5 minutos | "Llamada" con el mensaje: *Por favor, detenga el vehículo cuando sea seguro y realice una pausa activa.* | Tarjeta en el panel (simulada) |
 | **N3** | ≥ 1 evento nuevo dentro de los 5 minutos siguientes a una N2 | Correo al supervisor | Vista previa en el panel (simulada, no se envía) |
 
@@ -49,7 +54,7 @@ Mensaje generado por un prototipo académico. No se ha enviado a ningún destina
 ```
 
 ## 4. Ejemplo calculado
-Sesión de prueba con los valores por defecto:
+Sesión de prueba con los valores por defecto. La columna EAR mín. es el EAR más bajo de cada cierre, que se guarda en todos los modos:
 
 | Hora | Hecho | EAR mín. | Duración | Resultado |
 |---|---|---|---|---|
@@ -65,6 +70,7 @@ Este ejemplo se convierte en las pruebas PT-10 y PT-16.
 
 ## 5. Limitaciones de las reglas
 - Un cabeceo puede sacar el rostro del cuadro; en ese caso el temporizador se reinicia (RN-09) y el episodio podría no registrarse.
-- Gafas, reflejos o poca luz alteran el EAR.
-- Las personas tienen formas de ojos distintas; un umbral único puede no servir para todas. Por eso es configurable.
+- Con gafas y poca luz el reflejo de la pantalla en los lentes impide detectar los cierres: el parpadeo de los ojos cerrados baja a 0.43–0.58 y el EAR sube a 0.10–0.16 (medido en 2 personas, PA-09).
+- Las personas tienen formas de ojos distintas; un umbral único puede no servir para todas (el mejor umbral de parpadeo varió entre ≈ 0.60 y 0.66). Por eso es configurable, y la calibración personal está en la hoja de ruta (E2-06).
 - Las reglas no distinguen entre cerrar los ojos a propósito y un microsueño real.
+- El margen del umbral es estrecho: mirar muy hacia abajo acerca el parpadeo a 0.63 en algunas personas (issue #64, D-19).

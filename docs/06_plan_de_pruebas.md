@@ -3,9 +3,9 @@
 ## 1. Estrategia
 | Nivel | Herramienta | Qué cubre |
 |---|---|---|
-| Unitarias | pytest | EAR, temporizador, reglas de niveles, base de datos. Usan valores y tiempos inventados, sin cámara. |
+| Unitarias | pytest | EAR, parpadeo, temporizador, reglas de niveles, base de datos y monitor. Usan valores y tiempos inventados, sin cámara. |
 | Integración | pytest + SQLite temporal | Flujo evento → nivel → notificación guardada. |
-| Aceptación manual | Lista PA | Demostración completa con cámara o video. |
+| Aceptación manual | Lista PA | Demostración completa con cámara o video. El paso a paso está en `rutina_de_trabajo.md`, sección 2. |
 
 **Clave para probar sin cámara:** el temporizador recibe el tiempo como parámetro (`ahora`), así las pruebas simulan "2.5 segundos con los ojos cerrados" en milisegundos.
 
@@ -31,10 +31,19 @@
 | PT-15 | B/C | `obtener_resumen` sin eventos. | Ceros y "sin eventos", sin errores. | RF-16 |
 | PT-16 | B/C | `obtener_resumen` con los 4 eventos del ejemplo. | Promedio 2.53 s, máximo 3.05 s, EAR mínimo 0.128, nivel N3. | RF-16 |
 
+### Pruebas automatizadas agregadas durante la integración
+| Archivo | Responsable | Qué prueba | RF/RN |
+|---|---|---|---|
+| `test_vision.py` | A | `calcular_parpadeo` promedia ambos ojos e ignora otros gestos; sin rostro, `parpadeo` es `None`. | RF-05, D-17 |
+| `test_timer.py` | A | Mirar hacia abajo da falsa alarma con el EAR 0.21 pero no con el parpadeo 0.64; la mirada muy baja del issue #64 tampoco; un cierre real con parpadeo genera un evento y guarda el EAR mínimo. | RN-01, D-17, D-19 |
+| `test_config.py` | A | `SENAL_CIERRE` es "ear" o "parpadeo" y `UMBRAL_PARPADEO` está entre 0.50 y 0.80. | RF-13 |
+| `test_monitor.py` | A | Estado en pantalla y FPS; N1 una vez por evento; N2 en el evento 3 y N3 en el 4, con el correo al cerrarse el evento; sesión finalizada; espera del video y fuente guardada. | RF-03, RF-07, RF-08, RF-12 |
+| `test_database.py` | B | `obtener_resumen` ignora un evento abierto (sin duración) y no da error. | RF-16 |
+
 ## 3. Pruebas de aceptación manual
 | ID | Escenario | Criterio de aceptación |
 |---|---|---|
-| PA-01 | Iniciar el monitor y mirar a la cámara con los ojos abiertos. | Se ven el rostro, el EAR por encima del umbral, "Ojos abiertos" y los FPS. |
+| PA-01 | Iniciar el monitor y mirar a la cámara con los ojos abiertos. | Se ven el rostro, el EAR y el parpadeo, "Ojos abiertos" y los FPS. |
 | PA-02 | Cerrar los ojos 3 segundos. | Suena la alarma a los 2 s; el panel muestra el evento con duración ≈ 3 s. |
 | PA-03 | Iniciar el monitor sin cámara (o con la cámara ocupada). | Mensaje claro y cierre ordenado. |
 | PA-04 | Provocar 3 cierres de 2.5 s en menos de 5 minutos. | El panel muestra la llamada simulada (N2). |
@@ -43,16 +52,17 @@
 | PA-07 | Parpadear normalmente durante 1 minuto. | No se registra ningún evento. |
 | PA-08 | Medir FPS en los tres computadores. | Valor registrado en el README (objetivo ≥ 15). |
 | PA-09 | Repetir PA-02 con gafas y con poca luz. | Resultado documentado como limitación, funcione o no. |
+| PA-10 | Procesar un video grabado: `python src/monitor.py --video data\demo.mp4`. | Los cierres del video generan los mismos eventos y alertas que con la cámara; el panel los muestra; la sesión guarda la ruta del video como fuente. |
 
 ## 4. Matriz de trazabilidad
 | RF | CU | Pruebas |
 |---|---|---|
 | RF-01 | CU-01, CU-07 | PT-12, PA-01 |
 | RF-02 | CU-01 | PA-01 |
-| RF-03 | CU-01 | PA manual con video (si se implementa) |
+| RF-03 | CU-01 | `test_monitor.py`, PA-10 |
 | RF-04 | CU-02 | PT-05, PA-01 |
-| RF-05 | CU-02 | PT-01, PT-02, PA-01 |
-| RF-06 | CU-02 | PT-03, PT-04 |
+| RF-05 | CU-02 | PT-01, PT-02, `test_vision.py`, PA-01 |
+| RF-06 | CU-02 | PT-03, PT-04, `test_timer.py` |
 | RF-07 | CU-02 | PT-04, PA-02 |
 | RF-08 | CU-02 | PA-02 |
 | RF-09 | CU-02 | PA-08 |

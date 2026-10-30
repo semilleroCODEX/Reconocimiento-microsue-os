@@ -37,18 +37,18 @@ flowchart LR
 - **Actor:** Operador. **RF:** RF-01 a RF-03, RF-14.
 - **Precondiciones:** entorno instalado; cámara conectada o archivo de video disponible.
 - **Flujo principal:**
-  1. El operador ejecuta `python src/monitor.py`.
+  1. El operador ejecuta `python src/monitor.py` (o `python src/monitor.py --video ruta.mp4` para usar un video).
   2. El sistema crea una sesión en SQLite con fecha de inicio, alias del conductor y vehículo y los umbrales vigentes.
   3. Se abre la ventana con la imagen de la cámara.
-- **Alternativos:** **A1** cámara no disponible: mensaje claro y cierre ordenado (RNF-05). **A2** el operador pasa un archivo de video como parámetro (RF-03).
+- **Alternativos:** **A1** cámara no disponible u ocupada: mensaje claro y salida sin crear la sesión (RNF-05, PA-03). **A2** el operador pasa un archivo de video con `--video` (RF-03); la sesión guarda la ruta como fuente.
 - **Postcondiciones:** sesión activa registrada.
 
 ### CU-02 Detectar microsueño y alarmar (N1)
 - **Actor:** Conductor de prueba. **RF:** RF-04 a RF-08, RF-12.
 - **Precondiciones:** sesión activa.
 - **Flujo principal:**
-  1. En cada cuadro, el sistema detecta el rostro y calcula el EAR.
-  2. Si EAR < umbral, inicia o continúa el temporizador de ojos cerrados.
+  1. En cada cuadro, el sistema detecta el rostro y calcula el puntaje de parpadeo y el EAR.
+  2. Si los ojos están cerrados según la señal de cierre (RN-01: parpadeo > 0.64 por defecto), inicia o continúa el temporizador de ojos cerrados.
   3. Al alcanzar 2.0 s, registra un evento y emite la alarma sonora.
   4. Cuando los ojos se abren, guarda la duración total y el EAR mínimo del evento.
   5. El motor de alertas evalúa N2 y N3.
@@ -85,7 +85,7 @@ flowchart LR
 
 ### CU-06 Configurar parámetros
 - **Actor:** Operador. **RF:** RF-13.
-- **Flujo principal:** el operador edita `config.py` antes de iniciar el monitor; la sesión guarda los valores usados.
+- **Flujo principal:** el operador edita `config.py` (señal de cierre y umbrales) antes de iniciar el monitor; la sesión guarda los valores usados.
 - **Postcondiciones:** la nueva sesión aplica los umbrales configurados.
 
 ### CU-07 Finalizar sesión
@@ -100,8 +100,8 @@ flowchart LR
 flowchart TD
     A([Nuevo cuadro]) --> B{¿Rostro detectado?}
     B -- No --> B1[Mostrar Rostro no detectado y reiniciar temporizador] --> Z([Siguiente cuadro])
-    B -- Sí --> C[Calcular EAR promedio]
-    C --> D{¿EAR menor que el umbral?}
+    B -- Sí --> C[Calcular parpadeo y EAR promedio]
+    C --> D{¿Ojos cerrados según la señal de cierre?}
     D -- No --> E{¿Había un evento en curso?}
     E -- Sí --> E1[Cerrar evento: guardar duración y EAR mínimo] --> E2[Reiniciar temporizador] --> Z
     E -- No --> E2

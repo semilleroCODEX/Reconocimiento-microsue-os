@@ -169,3 +169,23 @@
 - Desviación del guion: los cierres se hicieron cada 6 a 8 s en lugar de cada 45 s; no afecta la validez.
 - Hallazgo: la barra lateral mostraba "Umbral de EAR: 0.21" con D-17; ya lo corrigió Sebastián (PR #59).
 - Siguiente: actualizar el #20 y hacer mis mediciones con `scripts/medir_ojos.py` para D-17.
+
+## Día 4 — 2026-10-28 · Liseth (A)
+- Hecho: issues #18 y #19 cerrados (D-15; la revisión de los PR #51 a #57 queda pendiente y es posterior).
+- Hecho: hoja de ruta (`docs/09`) por fases con criterio de "lista": Etapa 2 (2A Medir, 2B Robustez, 2C Analítica, 2D Producto y notificaciones) y Etapa 3 (3A Bases legales e infraestructura, 3B Piloto controlado, 3C Analítica de flota, 3D Nuevas detecciones). Ideas nuevas: E2-00 (conjunto de validación), E2-07 a E2-12, E3-00 (marco legal), E3-06 a E3-09 (E3-09: geolocalización y punto seguro, propuesta del profe). Apagar el vehículo se descarta por seguridad (sección de condiciones).
+- Decidido (D-18): se mantiene D-15 en todas las etapas; riesgo aceptado en la Etapa 3.
+- Hecho: revisión completa de la documentación (`docs/01` a `docs/10`) para que coincida con D-17, D-18 y RF-03: parpadeo como señal de cierre, modo video, PA-10, plan B de la demo con el video y flujo de revisión posterior. Guía nueva `docs/rutina_de_trabajo.md`. Documentación en versión 1.6.
+- Pendiente: que el equipo opine sobre los criterios de cada fase. Publicar `v0.2.0` cuando se cierren el #14 y el #17.
+
+## Día 5 — 2026-10-30 · Lorena (B)
+- Hecho: PA-06 verificada y confirmada en el #17, después de los arreglos del PR #59. Revisión del PR #63 (guion de la demo) con 3 puntos desactualizados frente a D-17 y al video del plan B. Reporte del #64 (posible falsa alarma al mirar muy hacia abajo).
+- Hallazgo y corrección: si una escritura fallaba (por ejemplo, un nivel no permitido), la conexión quedaba abierta y la base de datos se bloqueaba (`database is locked`); las escrituras siguientes esperaban 5 s y fallaban. Ahora `_conectar` se usa con `with`: guarda si todo sale bien, deshace si hay error y cierra siempre. `obtener_resumen` devuelve None si la sesión no existe, en lugar de fallar.
+- Pruebas nuevas (7): bloqueo tras un error, redondeo al cerrar un evento, sesión inexistente y bordes de las ventanas de N2 y N3 (justo a los 5:00 escala y a los 5:01 ya no). Primero fallaron 2 con el código anterior y pasaron con la corrección. pytest: 55 passed.
+- Nota: el README dice 48 pruebas; ahora son 55 (#21, Sebastián).
+- Siguiente: el #20 cuando Liseth y Sebastián corran pytest; ensayo de la demo (#22).
+
+## Día 6 — 2026-10-30 · Liseth (A)
+- Decidido (D-19): el umbral de parpadeo sube de 0.62 a 0.64. Con los CSV de Lorena (issue #64), simulando el temporizador con 10 mediciones de 3 personas: 0.62 a 0.65 pasan 8 de 10 condiciones (fallan solo gafas con poca luz); con 0.64 la mirada muy baja de Lorena queda con 1 % de cuadros sobre el umbral y sin tramos seguidos. Nota: en la medición de las 19:40, Lorena cerró los ojos 2.2 s al empezar la fase "de frente"; ese tramo se excluyó.
+- Hecho: `config.py` con `UMBRAL_PARPADEO = 0.64` y prueba nueva del caso #64 en `test_timer.py`. pytest: 56 passed. En vivo (sesión 18): mirar muy abajo sin evento; cierres con y sin gafas detectados.
+- Hecho: documentación en versión 1.7.
+- Pendiente: que Lorena pruebe en su PC con la mirada muy baja. Publicar `v0.2.0`.
