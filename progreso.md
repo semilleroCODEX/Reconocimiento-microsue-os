@@ -5,7 +5,7 @@
 | 0 — Arranque | 1 | Cerrado (`v0.0.1`) |
 | 1 — Piezas solas | 2–3 | Cerrado (sin etiqueta propia: sus piezas entran en `v0.2.0`) |
 | 2 — Integración | 4–5 | Cerrado (`v0.2.0`, 30/10/2026) |
-| 3 — Cierre | 6–7 | En curso |
+| 3 — Cierre | 6–7 | Cerrado (`v1.0.0`, 16/11/2026) |
 
 > Días del calendario: el día 1 fue el 25/10/2026. El equipo va adelantado respecto al plan de `docs/07`.
 
@@ -195,3 +195,9 @@
 - Hecho: PR #67 (documentación 1.6), #68 (preguntas en `docs/11`), #70 (D-19, umbral 0.64) y #71 (guion de la demo combinado: retoma el PR #63 y conserva sus aportes).
 - Hecho: respuesta al profe redactada sobre la geolocalización: E3-09 en la hoja de ruta; apagar el vehículo se descarta por seguridad.
 - Pendiente: Sprint 3 (#20 pruebas finales, #21 README final y guion, #22 ensayo de la demo) y `v1.0.0`. Lorena prueba el umbral 0.64 en su PC. Guardar la señal en la sesión (Lorena con Liseth). Decisiones tras las pruebas del MVP: correo real de prueba y diseño premium del panel.
+
+## Cierre — 2026-11-16 · Liseth (A)
+- Hecho: presustentación (30/10) superada; la demo en vivo funcionó (monitor, alarma y panel).
+- Hecho: pytest 56 passed en el PC de la demo (D-16). README con el estado final y el número de pruebas al día.
+- Decidido: como dueña del producto, se cierran #20, #21 y #22 y se publica `v1.0.0` sin esperar la confirmación de Lorena y Sebastián (D-15); pueden correr pytest en sus PC y comentar en los issues si encuentran algo.
+- Para después (hoja de ruta, no bloquea): guardar la señal de detección en la sesión; correo real de prueba y diseño premium del panel; mediciones de Sebastián para D-19.
