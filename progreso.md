@@ -6,6 +6,8 @@
 | 1 — Piezas solas | 2–3 | Cerrado (sin etiqueta propia: sus piezas entran en `v0.2.0`) |
 | 2 — Integración | 4–5 | Cerrado (`v0.2.0`, 30/10/2026) |
 | 3 — Cierre | 6–7 | Cerrado (`v1.0.0`, 16/11/2026) |
+| 4 — Hoja de ruta I (D-20) | 21–23/11 | En curso (meta `v1.1.0`) |
+| 5 — Hoja de ruta II (D-20) | 24–26/11 | Pendiente (meta `v1.2.0`) |
 
 > Días del calendario: el día 1 fue el 25/10/2026. El equipo va adelantado respecto al plan de `docs/07`.
 
@@ -199,5 +201,14 @@
 ## Cierre — 2026-11-16 · Liseth (A)
 - Hecho: presustentación (30/10) superada; la demo en vivo funcionó (monitor, alarma y panel).
 - Hecho: pytest 56 passed en el PC de la demo (D-16). README con el estado final y el número de pruebas al día.
-- Decidido: como dueña del producto, se cierran #20, #21 y #22 y se publica `v1.0.0` sin esperar la confirmación de Lorena y Sebastián (D-15); pueden correr pytest en sus PC y comentar en los issues si encuentran algo.
+- Decidido: como dueña del producto, se cierran #20, #21 y #22 y se publica `v1.0.0` sin esperar la confirmación de Lorena y Sebastián (D-18); pueden correr pytest en sus PC y comentar en los issues si encuentran algo.
 - Para después (hoja de ruta, no bloquea): guardar la señal de detección en la sesión; correo real de prueba y diseño premium del panel; mediciones de Sebastián para D-19.
+
+## Sprint 4 · Día 1 — 2026-11-21 · Liseth (A)
+- Decidido (D-20, reprogramada): los Sprints 4 (21–23/11, `v1.1.0`: E2-08, E2-09 y E3-09) y 5 (24–26/11, `v1.2.0`: E2-10 y E2-11) se corren porque el 17–20/11 no hubo avance; se pierde la holgura. Regla de corte: lo que no esté fusionado con `pytest` en verde el 26/11 a las 12:00 queda fuera de la demo y `v1.0.0` sigue como respaldo. Ensayo el 26/11 en la tarde.
+- Decidido (E3-09): ubicación simulada por defecto y puntos seguros de OpenStreetMap en un CSV (sin internet en la demo). La ubicación real de Windows solo con `--ubicacion windows`, si al 23/11 sobra tiempo. El GPS del celular (1 a 1,5 días y poca señal dentro del salón) queda en la hoja de ruta.
+- Hecho: D-20 registrada en `docs/07`. README: "Versión estable `v1.0.0` (MVP)" y línea "En desarrollo" con las fechas nuevas. Corrección en la entrada de cierre: la regla vigente era D-18, no D-15.
+- Hallazgo: el servicio de ubicación de Windows funciona en el PC de la demo (estado `Ready`, precisión ≈ 97 m). No se guardaron las coordenadas.
+- Hallazgo: la tabla de decisiones de `docs/07` salta de D-9 a D-15; D-10 a D-14 no están registradas en ningún documento.
+- Pendiente: GPS del celular en `docs/09` (E3-09); milestone e issues del Sprint 4; consentimiento escrito de los 3 integrantes antes de probar la ubicación real.
+- Siguiente: E2-08, resumen por minuto.
