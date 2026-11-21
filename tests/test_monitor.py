@@ -55,6 +55,9 @@ def test_fps_sin_tiempo_suficiente_es_cero():
 from datetime import datetime, timedelta
 
 import database
+
+# Configuración, para comparar con lo que guarda el monitor
+import config
 from monitor import RegistroSesion
 
 
@@ -138,3 +141,31 @@ def test_la_sesion_guarda_la_fuente_del_video(tmp_path):
     assert fuente == "data/prueba.mp4"
     # Sin indicar nada, la fuente es la cámara
     assert RegistroSesion(tmp_path / "prueba.db", sonar=lambda: None).sesion_id is not None
+
+
+# ------------------------------------------------------------------
+# Resumen por minuto en el monitor (E2-08, issues #76 y #77)
+# ------------------------------------------------------------------
+
+def test_la_sesion_guarda_la_senal_y_el_umbral(tmp_path):
+    # El monitor registra con qué señal y umbral decidió los cierres (D-17, D-19)
+    registro, _ = nuevo_registro(tmp_path)
+    resumen = database.obtener_resumen(registro.ruta_bd, registro.sesion_id)
+    assert resumen["senal_cierre"] == config.SENAL_CIERRE
+    assert resumen["umbral_parpadeo"] == config.UMBRAL_PARPADEO
+
+
+def test_el_monitor_guarda_un_minuto_y_el_ultimo_al_cerrar(tmp_path):
+    registro, _ = nuevo_registro(tmp_path)
+    # Cuadro con rostro y buena luz, como los entrega vision.analizar_cuadro
+    cuadro = {"rostro": True, "ear": 0.30, "parpadeo": 0.10}
+    # Un cuadro por segundo de 0 a 59 s: el minuto 0 sigue en curso
+    guardados = [registro.agregar_cuadro(cuadro, 100.0, s) for s in range(60)]
+    assert all(m is None for m in guardados)
+    # El cuadro del segundo 60 cierra y guarda el minuto 0
+    assert registro.agregar_cuadro(cuadro, 100.0, 60)["numero"] == 0
+    # Al salir del monitor se guarda el minuto 1, aunque solo tenga 1 cuadro
+    registro.cerrar()
+    por_minuto = database.obtener_resumen(registro.ruta_bd, registro.sesion_id)["por_minuto"]
+    assert [m["numero"] for m in por_minuto] == [0, 1]
+    assert [m["cuadros"] for m in por_minuto] == [60, 1]

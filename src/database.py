@@ -40,11 +40,24 @@ def _ahora():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _agregar_columna(conexion, tabla, columna, tipo):
+    """Agrega una columna a una tabla si todavía no existe. Uso interno (bases creadas antes del Sprint 4).
+
+    Solo se llama con nombres fijos escritos en este archivo, nunca con datos del usuario,
+    por eso aquí se puede armar el texto de la instrucción sin usar "?".
+    """
+    # PRAGMA table_info devuelve una fila por columna; el nombre está en la posición 1
+    columnas = [fila[1] for fila in conexion.execute(f"PRAGMA table_info({tabla})")]
+    # Si la columna no está, la agrega vacía (NULL) en las filas que ya existen
+    if columna not in columnas:
+        conexion.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
+
+
 def crear_tablas(ruta_bd):
-    """Crea las tablas sesion, evento y notificacion si no existen. Prueba: PT-12."""
+    """Crea las tablas si no existen y agrega las columnas nuevas a bases viejas. Pruebas: PT-12 y #77."""
     # Abre la base de datos
     with _conectar(ruta_bd) as conexion:
-        # Ejecuta las tres instrucciones de creación de una sola vez (docs/04, secciones 4 y 5)
+        # Ejecuta las cuatro instrucciones de creación de una sola vez (docs/04, secciones 4 y 5)
         conexion.executescript(
             """
             -- Tabla sesion: una fila cada vez que se enciende el monitor
@@ -78,19 +91,41 @@ def crear_tablas(ruta_bd):
                 contenido TEXT,
                 estado    TEXT NOT NULL CHECK (estado IN ('emitida', 'pendiente_verificacion'))
             );
+
+            -- Tabla resumen_minuto: promedios de cada minuto de la sesión (E2-08, docs/04)
+            CREATE TABLE IF NOT EXISTS resumen_minuto (
+                id                INTEGER PRIMARY KEY,
+                sesion_id         INTEGER NOT NULL REFERENCES sesion(id),
+                numero            INTEGER NOT NULL,
+                inicio            TEXT NOT NULL,
+                cuadros           INTEGER NOT NULL,
+                pct_rostro        REAL NOT NULL,
+                brillo_promedio   REAL NOT NULL,
+                parpadeo_promedio REAL,
+                ear_promedio      REAL,
+                confiable         INTEGER NOT NULL CHECK (confiable IN (0, 1))
+            );
             """
         )
+        # Columnas nuevas de la sesión (E2-08): señal de cierre y su umbral; vacías en sesiones viejas
+        _agregar_columna(conexion, "sesion", "senal_cierre", "TEXT")
+        _agregar_columna(conexion, "sesion", "umbral_parpadeo", "REAL")
 
 
-def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente):
-    """Registra una sesión nueva y devuelve su id. Prueba: PT-12."""
+def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
+                 senal_cierre=None, umbral_parpadeo=None):
+    """Registra una sesión nueva y devuelve su id. Pruebas: PT-12 y #77.
+
+    senal_cierre y umbral_parpadeo son opcionales (Sprint 4): quien no los envía sigue funcionando igual.
+    """
     # Abre la base de datos
     with _conectar(ruta_bd) as conexion:
         # Inserta la sesión; cada ? se reemplaza, en orden, por un valor de la tupla (consulta parametrizada)
         cursor = conexion.execute(
-            "INSERT INTO sesion (inicio, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (_ahora(), alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente),
+            "INSERT INTO sesion (inicio, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente, "
+            "senal_cierre, umbral_parpadeo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (_ahora(), alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
+             senal_cierre, umbral_parpadeo),
         )
         # Guarda el id que SQLite le asignó a la sesión nueva
         sesion_id = cursor.lastrowid
@@ -132,6 +167,28 @@ def cerrar_evento(ruta_bd, evento_id, duracion_s, ear_minimo):
         )
 
 
+def registrar_resumen_minuto(ruta_bd, sesion_id, minuto):
+    """Guarda el resumen de un minuto de la sesión y devuelve su id (E2-08, #77).
+
+    Entrada: id de la sesión y dict de metricas.AcumuladorMinuto con numero, inicio, cuadros,
+    pct_rostro, brillo_promedio, parpadeo_promedio, ear_promedio y confiable (docs/04, sección 2).
+    """
+    # Abre la base de datos
+    with _conectar(ruta_bd) as conexion:
+        # Inserta el minuto; los nombres del dict son los mismos de las columnas (contrato)
+        cursor = conexion.execute(
+            "INSERT INTO resumen_minuto (sesion_id, numero, inicio, cuadros, pct_rostro, brillo_promedio, "
+            "parpadeo_promedio, ear_promedio, confiable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (sesion_id, minuto["numero"], minuto["inicio"], minuto["cuadros"], minuto["pct_rostro"],
+             minuto["brillo_promedio"], minuto["parpadeo_promedio"], minuto["ear_promedio"],
+             minuto["confiable"]),
+        )
+        # Guarda el id que SQLite le asignó al minuto
+        minuto_id = cursor.lastrowid
+    # Devuelve el id, como pide el contrato
+    return minuto_id
+
+
 def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado):
     """Registra una notificación (alarma, llamada o correo simulado). Prueba: PT-14."""
     # Abre la base de datos
@@ -164,12 +221,18 @@ def obtener_resumen(ruta_bd, sesion_id):
     with _conectar(ruta_bd) as conexion:
         # Lee los datos generales de la sesión
         sesion = conexion.execute(
-            "SELECT inicio, fin FROM sesion WHERE id = ?", (sesion_id,)
+                        "SELECT inicio, fin, senal_cierre, umbral_parpadeo FROM sesion WHERE id = ?", (sesion_id,)
         ).fetchone()
         # Si la sesión no existe, no hay nada que resumir: el panel lo trata como "sin datos"
         if sesion is None:
             return None
-        inicio, fin = sesion
+        inicio, fin, senal_cierre, umbral_parpadeo = sesion
+        # Lee el resumen por minuto de la sesión, en orden (E2-08, para el gráfico del panel)
+        filas_minutos = conexion.execute(
+            "SELECT numero, inicio, cuadros, pct_rostro, brillo_promedio, parpadeo_promedio, ear_promedio, "
+            "confiable FROM resumen_minuto WHERE sesion_id = ? ORDER BY numero",
+            (sesion_id,),
+        ).fetchall()
         # Lee los eventos ya cerrados (con duración), ordenados por hora (RF-17)
         filas = conexion.execute(
             "SELECT inicio, duracion_s, ear_minimo FROM evento "
@@ -195,12 +258,18 @@ def obtener_resumen(ruta_bd, sesion_id):
         for fecha, nivel, tipo, contenido, estado in filas_notificaciones
     ]
 
+        # Arma la lista de minutos como diccionarios, con los nombres de las columnas (E2-08)
+    claves_minuto = ("numero", "inicio", "cuadros", "pct_rostro", "brillo_promedio",
+                     "parpadeo_promedio", "ear_promedio", "confiable")
+    por_minuto = [dict(zip(claves_minuto, fila)) for fila in filas_minutos]
+        
     # Arma la lista de eventos con las mismas claves que ya usa el panel
     eventos = [
         # La hora es la parte HH:MM:SS de la fecha ISO 8601
         {"hora": inicio_evento[11:19], "duracion_s": duracion, "ear_minimo": ear}
         for inicio_evento, duracion, ear in filas
     ]
+
     # Cuenta los eventos
     total = len(eventos)
 
@@ -233,6 +302,9 @@ def obtener_resumen(ruta_bd, sesion_id):
         "mensaje": mensaje,
         "eventos": eventos,
         "notificaciones": notificaciones,
+        "senal_cierre": senal_cierre,
+        "umbral_parpadeo": umbral_parpadeo,
+        "por_minuto": por_minuto,
     }
 
 

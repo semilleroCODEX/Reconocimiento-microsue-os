@@ -30,6 +30,8 @@ import alerts
 import config
 # Sesiones, eventos y notificaciones en SQLite (frente B)
 import database
+# Resumen por minuto de la señal (E2-08)
+from metricas import AcumuladorMinuto
 # Detección del rostro y cálculo del EAR
 import vision
 # Duración de los cierres oculares
@@ -217,7 +219,10 @@ class RegistroSesion:
         self.sesion_id = database.crear_sesion(
             ruta_bd, config.ALIAS_CONDUCTOR, config.ALIAS_VEHICULO,
             config.UMBRAL_EAR, config.UMBRAL_SEGUNDOS, fuente,
+            senal_cierre=config.SENAL_CIERRE, umbral_parpadeo=config.UMBRAL_PARPADEO,
         )
+        # Resumen por minuto (E2-08): los minutos se cuentan desde este momento
+        self.acumulador = AcumuladorMinuto(datetime.now())
         # Evento en curso: id, hora de inicio y si su N3 espera el cierre del evento
         self.evento_id = None
         self.inicio_evento = None
@@ -267,8 +272,25 @@ class RegistroSesion:
         self.inicio_evento = None
         self.n3_pendiente = False
 
+    def agregar_cuadro(self, analisis, brillo, segundos):
+        """Suma el cuadro al resumen por minuto y guarda el minuto que se cierre (E2-08).
+
+        Entrada: analisis (dict de vision.analizar_cuadro), brillo (float) y segundos desde el inicio de la sesión.
+        Salida: dict del minuto guardado, o None si el minuto sigue en curso.
+        """
+        # El acumulador devuelve un minuto solo cuando llega el primer cuadro del minuto siguiente
+        minuto = self.acumulador.agregar(analisis, brillo, segundos)
+        # Si se cerró un minuto, se guarda en la base de datos (#77)
+        if minuto is not None:
+            database.registrar_resumen_minuto(self.ruta_bd, self.sesion_id, minuto)
+        return minuto
+
     def cerrar(self):
-        """Registra la hora de fin de la sesión (RF-01, CU-07)."""
+        """Guarda el último minuto, aunque esté incompleto, y la hora de fin de la sesión (RF-01, CU-07, E2-08)."""
+        # El último minuto no se cierra solo: se entrega al salir
+        minuto = self.acumulador.cerrar()
+        if minuto is not None:
+            database.registrar_resumen_minuto(self.ruta_bd, self.sesion_id, minuto)
         database.cerrar_sesion(self.ruta_bd, self.sesion_id)
 
 
@@ -377,6 +399,9 @@ def main():
 
             # Rostro, EAR, parpadeo y puntos de los ojos
             analisis = vision.analizar_cuadro(cuadro)
+                        # Resumen por minuto (E2-08): segundos desde el inicio (en video, el tiempo del video)
+            segundos = ahora if es_video else ahora - inicio_real
+            registro.agregar_cuadro(analisis, vision.calcular_brillo(cuadro), segundos)
             # Duración del cierre y avisos de evento
             resultado = temporizador.actualizar(analisis["ear"], ahora, analisis["parpadeo"])
 
