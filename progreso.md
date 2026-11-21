@@ -212,3 +212,11 @@
 - Hallazgo: la tabla de decisiones de `docs/07` salta de D-9 a D-15; D-10 a D-14 no están registradas en ningún documento.
 - Pendiente: GPS del celular en `docs/09` (E3-09); milestone e issues del Sprint 4; consentimiento escrito de los 3 integrantes antes de probar la ubicación real.
 - Siguiente: E2-08, resumen por minuto.
+
+## Sprint 4 · Día 1 (cont.) — 2026-11-21 · Liseth (A)
+- Hecho: milestones e issues de los Sprints 4 (#75 a #82) y 5 (#83 a #88). Contrato del Sprint 4 en `docs/04` y `docs/05` (PR #89, cierra #75).
+- Cambio de responsable: el #77 pasa de Lorena a Liseth para no bloquear el monitor; Lorena sigue con el #79 (E3-09).
+- Hecho: issues #76 y #77. `metricas.py` (`AcumuladorMinuto` y `evaluar_calidad`), `vision.calcular_brillo`, tabla `resumen_minuto`, señal y umbral guardados en la sesión, y el monitor guarda cada minuto y el último al salir. Las bases viejas reciben las columnas nuevas sin perder datos. pytest: 78 passed.
+- Prueba en vivo (sesión 6, 30 FPS): minuto 0 normal (99.9 % rostro, brillo 131, confiable); minuto 1 tapando la cámara 40 s (34.5 % rostro, brillo 52.2, no confiable); minuto 2 incompleto guardado al salir. La sesión guardó `parpadeo` y 0.64.
+- Hallazgo: tapar la cámara baja el brillo a ≈ 52, cerca del umbral de 50; usarlo como referencia al calibrar en el #78.
+- Siguiente: #78 (aviso de condiciones no confiables en el monitor).
