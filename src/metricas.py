@@ -9,6 +9,9 @@ Solo maneja números: nunca recibe ni guarda imágenes (D-6).
 # timedelta: calcular la hora de inicio de cada minuto
 from datetime import timedelta
 
+# deque: lista con salida rápida por el principio, para la ventana de los últimos segundos
+from collections import deque
+
 # Umbrales de calidad de la señal (UMBRAL_CALIDAD_ROSTRO, UMBRAL_CALIDAD_BRILLO)
 import config
 
@@ -127,3 +130,27 @@ class AcumuladorMinuto:
             "ear_promedio": _promedio(self._ears, 3),
             "confiable": 1 if calidad["confiable"] else 0,
         }
+
+
+class VentanaCalidad:
+    """Calidad de la señal en los últimos segundos, para el aviso en pantalla (E2-09, issue #78)."""
+
+    def __init__(self, segundos_ventana=None):
+        # Duración de la ventana; por defecto la de config.py (docs/05, sección 1c)
+        self.segundos_ventana = segundos_ventana or config.VENTANA_CALIDAD_S
+        # Cuadros recientes como tuplas (segundos, hubo_rostro, brillo), del más viejo al más nuevo
+        self._cuadros = deque()
+
+    def agregar(self, analisis, brillo, segundos):
+        """Suma un cuadro y devuelve la calidad de la ventana: dict con confiable y motivo."""
+        # Guarda el cuadro nuevo al final
+        self._cuadros.append((segundos, bool(analisis.get("rostro")), brillo))
+        # Saca por el principio los cuadros más viejos que la ventana
+        while self._cuadros and self._cuadros[0][0] <= segundos - self.segundos_ventana:
+            self._cuadros.popleft()
+        # Porcentaje de cuadros con rostro y brillo promedio dentro de la ventana
+        total = len(self._cuadros)
+        pct_rostro = 100 * sum(1 for _, rostro, _ in self._cuadros if rostro) / total
+        brillo_promedio = sum(b for _, _, b in self._cuadros) / total
+        # Aplica la misma regla que el resumen por minuto (evaluar_calidad)
+        return evaluar_calidad(pct_rostro, brillo_promedio)
