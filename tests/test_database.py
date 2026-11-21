@@ -221,3 +221,96 @@ def test_cerrar_evento_redondea_los_valores(ruta_bd):
 def test_resumen_de_una_sesion_que_no_existe(ruta_bd):
     # Pedir el resumen de una sesión inexistente devuelve None en lugar de fallar
     assert database.obtener_resumen(ruta_bd, 999) is None
+
+
+# ------------------------------------------------------------------
+# Sprint 4, issue #77: resumen por minuto y señal de la sesión (E2-08)
+# ------------------------------------------------------------------
+
+def _minuto(numero, pct_rostro=100.0, confiable=1):
+    # Minuto de ejemplo con los campos que entrega metricas.AcumuladorMinuto
+    return {
+        "numero": numero,
+        "inicio": f"2026-11-21 15:0{numero}:00",
+        "cuadros": 60,
+        "pct_rostro": pct_rostro,
+        "brillo_promedio": 100.0,
+        "parpadeo_promedio": 0.1,
+        "ear_promedio": 0.3,
+        "confiable": confiable,
+    }
+
+
+def _columnas(ruta, tabla):
+    # Devuelve los nombres de las columnas de una tabla
+    conexion = sqlite3.connect(ruta)
+    columnas = [fila[1] for fila in conexion.execute(f"PRAGMA table_info({tabla})")]
+    conexion.close()
+    return columnas
+
+
+def test_tablas_nuevas_del_sprint_4(ruta_bd):
+    # La tabla resumen_minuto existe y la sesión tiene la señal y el umbral
+    assert "confiable" in _columnas(ruta_bd, "resumen_minuto")
+    assert "senal_cierre" in _columnas(ruta_bd, "sesion")
+    assert "umbral_parpadeo" in _columnas(ruta_bd, "sesion")
+
+
+def test_crear_tablas_dos_veces_no_falla(ruta_bd):
+    # El monitor llama a crear_tablas cada vez que arranca: la segunda vez no debe dar error
+    database.crear_tablas(ruta_bd)
+    assert _columnas(ruta_bd, "sesion").count("senal_cierre") == 1
+
+
+def test_base_vieja_recibe_las_columnas_nuevas(tmp_path):
+    # Base creada antes del Sprint 4: tabla sesion sin las columnas nuevas y con una sesión guardada
+    ruta = tmp_path / "vieja.db"
+    conexion = sqlite3.connect(ruta)
+    conexion.execute(
+        "CREATE TABLE sesion (id INTEGER PRIMARY KEY, inicio TEXT NOT NULL, fin TEXT, "
+        "alias_conductor TEXT NOT NULL, alias_vehiculo TEXT NOT NULL, umbral_ear REAL NOT NULL, "
+        "umbral_segundos REAL NOT NULL, fuente TEXT NOT NULL)"
+    )
+    conexion.execute(
+        "INSERT INTO sesion (inicio, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente) "
+        "VALUES ('2026-10-27 10:00:00', 'Conductor de prueba', 'DEMO-001', 0.21, 2.0, 'camara')"
+    )
+    conexion.commit()
+    conexion.close()
+    # Al arrancar el monitor con esa base, crear_tablas agrega lo que falta
+    database.crear_tablas(ruta)
+    # La sesión vieja sigue ahí, con la señal vacía, y el resumen funciona
+    resumen = database.obtener_resumen(ruta, 1)
+    assert resumen["senal_cierre"] is None
+    assert resumen["por_minuto"] == []
+
+
+def test_sesion_guarda_senal_y_umbral(ruta_bd):
+    # El monitor envía la señal y el umbral vigentes (D-17, D-19)
+    sesion_id = database.crear_sesion(
+        ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara",
+        senal_cierre="parpadeo", umbral_parpadeo=0.64,
+    )
+    resumen = database.obtener_resumen(ruta_bd, sesion_id)
+    assert resumen["senal_cierre"] == "parpadeo"
+    assert resumen["umbral_parpadeo"] == 0.64
+
+
+def test_resumen_por_minuto_ordenado(ruta_bd):
+    sesion_id = database.crear_sesion(ruta_bd, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara")
+    # Guarda los minutos 1 y 0, en desorden
+    database.registrar_resumen_minuto(ruta_bd, sesion_id, _minuto(1, pct_rostro=40.0, confiable=0))
+    minuto_id = database.registrar_resumen_minuto(ruta_bd, sesion_id, _minuto(0))
+    # Devuelve el id del minuto como número entero
+    assert isinstance(minuto_id, int)
+    # El resumen los entrega ordenados por número de minuto, con los mismos campos
+    por_minuto = database.obtener_resumen(ruta_bd, sesion_id)["por_minuto"]
+    assert [m["numero"] for m in por_minuto] == [0, 1]
+    assert por_minuto[0] == _minuto(0)
+    assert por_minuto[1]["confiable"] == 0
+
+
+def test_minuto_de_una_sesion_inexistente_es_rechazado(ruta_bd):
+    # Las llaves foráneas impiden guardar minutos de una sesión que no existe
+    with pytest.raises(sqlite3.IntegrityError):
+        database.registrar_resumen_minuto(ruta_bd, 999, _minuto(0))
