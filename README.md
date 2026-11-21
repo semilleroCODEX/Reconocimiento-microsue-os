@@ -5,7 +5,9 @@ Prototipo académico que detecta cierres oculares prolongados compatibles con un
 > **Aviso:** SOMNUS AI es un prototipo académico. No diagnostica somnolencia, no está certificado como sistema de seguridad vehicular y **no debe probarse mientras se conduce**.
 
 ## Estado
-**Versión final `v1.0.0` (16/11/2026).** El flujo completo funciona y se presentó en vivo en la presustentación: el monitor detecta los cierres de ojos con el parpadeo de MediaPipe (umbral 0.64, D-17 y D-19), emite la alarma N1, guarda sesiones y eventos, y escala a N2 y N3; también puede procesar un video grabado (RF-03). El panel muestra el estado de la sesión, los indicadores, el historial, la llamada simulada (N2), el correo simulado (N3) y la detección vigente. Pasan 56 pruebas automáticas. Lo que sigue está en la hoja de ruta (`docs/09_hoja_de_ruta.md`).
+**Versión estable `v1.0.0` (MVP, 16/11/2026).** El flujo completo funciona y se presentó en vivo en la presustentación: el monitor detecta los cierres de ojos con el parpadeo de MediaPipe (umbral 0.64, D-17 y D-19), emite la alarma N1, guarda sesiones y eventos, y escala a N2 y N3; también puede procesar un video grabado (RF-03). El panel muestra el estado de la sesión, los indicadores, el historial, la llamada simulada (N2), el correo simulado (N3) y la detección vigente. Pasan 56 pruebas automáticas.
+
+**En desarrollo (D-20):** `v1.1.0` (Sprint 4, 21–23/11) con resumen por minuto (E2-08), calidad de la señal (E2-09) y geolocalización con punto seguro en la N2 (E3-09, ubicación simulada por defecto); `v1.2.0` (Sprint 5, 24–26/11) con PERCLOS (E2-10) y verificación de las N3 (E2-11). Sustentación final: 27/11/2026. El resto está en la hoja de ruta (`docs/09_hoja_de_ruta.md`).
 
 ## Equipo
 | Integrante | Frente | Rol |

@@ -65,7 +65,7 @@ Empieza cuando las fases 2B y 2C están listas: el sistema detecta de forma conf
 |---|---|---|
 | E3-08 | Piloto controlado: pocos vehículos con conductores voluntarios durante varias semanas, con seguimiento del equipo y verificación de cada N3 (E2-11) | Fase 3A lista |
 | E3-02 | Integración con telemetría del vehículo (velocidad, por ejemplo, para alertar solo con el vehículo en movimiento) | Acuerdos con la empresa; E3-08 en curso |
-| E3-09 | Geolocalización: punto seguro más cercano para descansar (estación de servicio, peaje o área de descanso) en la alerta N2, y nivel de riesgo según el tipo de vía | GPS e internet en el vehículo; consentimiento para los datos de ubicación (E3-00) |
+| E3-09 | Geolocalización: punto seguro más cercano para descansar (estación de servicio, peaje o área de descanso) en la alerta N2, y nivel de riesgo según el tipo de vía. **Adelantada en el Sprint 4 (D-20)** con ubicación simulada por defecto, puntos seguros de OpenStreetMap en un CSV y, opcional, la ubicación de Windows (`--ubicacion windows`). Siguiente paso: GPS del celular como fuente (`--ubicacion celular`, por ejemplo con una app que envíe NMEA por la red local), sin cambiar las alertas ni el panel | GPS e internet en el vehículo; consentimiento para los datos de ubicación (E3-00) |
 
 **Lista cuando:** el piloto completa al menos 4 semanas con al menos 5 vehículos; las falsas alarmas por hora de conducción y la precisión de las N3 están medidas; y los conductores evalúan si el sistema les ayuda o les distrae.
 
