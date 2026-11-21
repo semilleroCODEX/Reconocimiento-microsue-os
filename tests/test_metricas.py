@@ -1,0 +1,104 @@
+"""Pruebas de metricas.py: calidad de la señal (E2-09) y resumen por minuto (E2-08). Sin cámara."""
+
+# datetime: hora de inicio fija para que las pruebas den siempre lo mismo
+from datetime import datetime
+
+# Función y clase que se van a probar
+from metricas import AcumuladorMinuto, evaluar_calidad
+
+# Hora de inicio de las sesiones de prueba
+INICIO = datetime(2026, 11, 21, 15, 0, 0)
+
+# Cuadros de ejemplo, como los entrega vision.analizar_cuadro
+CON_ROSTRO = {"rostro": True, "ear": 0.30, "parpadeo": 0.10}
+SIN_ROSTRO = {"rostro": False, "ear": None, "parpadeo": None}
+
+
+def test_calidad_confiable_con_buen_rostro_y_buena_luz():
+    # 95 % de cuadros con rostro y brillo 120: señal confiable
+    assert evaluar_calidad(95, 120) == {"confiable": True, "motivo": None}
+
+
+def test_calidad_poco_rostro():
+    # Solo 40 % de cuadros con rostro: no confiable por poco rostro
+    assert evaluar_calidad(40, 120) == {"confiable": False, "motivo": "poco_rostro"}
+
+
+def test_calidad_poca_luz():
+    # Rostro completo pero brillo 30: no confiable por poca luz
+    assert evaluar_calidad(100, 30) == {"confiable": False, "motivo": "poca_luz"}
+
+
+def test_calidad_con_ambos_problemas_informa_poco_rostro():
+    # Si fallan las dos, se informa poco rostro (docs/05, sección 1c)
+    assert evaluar_calidad(10, 10)["motivo"] == "poco_rostro"
+
+
+def test_calidad_justo_en_los_umbrales_es_confiable():
+    # 80 % y brillo 50 son los mínimos: todavía cuenta como confiable
+    assert evaluar_calidad(80, 50)["confiable"] is True
+
+
+def test_minuto_completo_se_entrega_al_empezar_el_siguiente():
+    acumulador = AcumuladorMinuto(INICIO)
+    # Un cuadro por segundo durante el minuto 0 (de 0 a 59 s): ninguno cierra el minuto
+    resultados = [acumulador.agregar(CON_ROSTRO, 100.0, s) for s in range(60)]
+    assert all(r is None for r in resultados)
+    # El cuadro del segundo 60 ya es del minuto 1: entrega el resumen del minuto 0
+    minuto = acumulador.agregar(CON_ROSTRO, 100.0, 60)
+    assert minuto == {
+        "numero": 0,
+        "inicio": "2026-11-21 15:00:00",
+        "cuadros": 60,
+        "pct_rostro": 100.0,
+        "brillo_promedio": 100.0,
+        "parpadeo_promedio": 0.1,
+        "ear_promedio": 0.3,
+        "confiable": 1,
+    }
+
+
+def test_minuto_con_mitad_de_cuadros_sin_rostro():
+    acumulador = AcumuladorMinuto(INICIO)
+    # 30 cuadros con rostro y 30 sin rostro en el minuto 0
+    for s in range(30):
+        acumulador.agregar(CON_ROSTRO, 100.0, s)
+    for s in range(30, 60):
+        acumulador.agregar(SIN_ROSTRO, 100.0, s)
+    # Al cerrar: 50 % de rostro, por debajo de 80 %, así que el minuto no es confiable
+    minuto = acumulador.cerrar()
+    assert minuto["pct_rostro"] == 50.0
+    assert minuto["confiable"] == 0
+    # El parpadeo y el EAR se promedian solo con los cuadros que tenían rostro
+    assert minuto["parpadeo_promedio"] == 0.1
+
+
+def test_minuto_sin_rostro_no_tiene_promedios():
+    acumulador = AcumuladorMinuto(INICIO)
+    # 10 cuadros sin rostro y con poca luz
+    for s in range(10):
+        acumulador.agregar(SIN_ROSTRO, 20.0, s)
+    minuto = acumulador.cerrar()
+    # Sin rostro no hay parpadeo ni EAR que promediar
+    assert minuto["parpadeo_promedio"] is None
+    assert minuto["ear_promedio"] is None
+    assert minuto["pct_rostro"] == 0.0
+
+
+def test_cerrar_entrega_el_minuto_incompleto_una_sola_vez():
+    acumulador = AcumuladorMinuto(INICIO)
+    # Solo 15 segundos del minuto 2 (de 120 a 134 s), como al salir del monitor a mitad de minuto
+    for s in range(120, 135):
+        acumulador.agregar(CON_ROSTRO, 90.0, s)
+    minuto = acumulador.cerrar()
+    # Es el minuto 2, con 15 cuadros, y empezó 2 minutos después del inicio de la sesión
+    assert minuto["numero"] == 2
+    assert minuto["cuadros"] == 15
+    assert minuto["inicio"] == "2026-11-21 15:02:00"
+    # Un segundo cierre no repite el minuto
+    assert acumulador.cerrar() is None
+
+
+def test_cerrar_sin_cuadros_devuelve_none():
+    # Si el monitor se cierra antes de procesar un cuadro, no hay minuto que guardar
+    assert AcumuladorMinuto(INICIO).cerrar() is None
