@@ -16,6 +16,13 @@ Además de los puntos del rostro, el modelo de MediaPipe entrega puntajes de ges
 
 **Por qué reemplaza al EAR como señal de cierre:** al mirar hacia abajo el párpado baja y el EAR cae por debajo de 0.21, lo que generaba falsas alarmas. En la calibración del 27/10 (2 personas, con y sin gafas, con buena y poca luz, simulando el temporizador cuadro por cuadro), el EAR 0.21 falló en las 8 condiciones y el parpadeo funcionó en 6 de 8 con cualquier umbral entre 0.60 y 0.65; se eligió 0.62. El 28/10 una tercera persona, mirando muy hacia abajo, tuvo una falsa alarma con 0.62 (issue #64); con 10 mediciones de 3 personas, el umbral se subió a 0.64 (D-19), que funciona en 8 de 10 condiciones. Las 2 condiciones que fallan son gafas con poca luz (PA-09). El EAR se sigue calculando, mostrando y guardando como EAR mínimo de cada evento.
 
+## 1c. Calidad de la señal (E2-09, Sprint 4)
+El monitor revisa en cada cuadro los últimos `VENTANA_CALIDAD_S` segundos. La señal es **no confiable** cuando:
+- menos del `UMBRAL_CALIDAD_ROSTRO` % de los cuadros tiene rostro detectado (motivo `poco_rostro`), o
+- el brillo promedio de la imagen en gris es menor que `UMBRAL_CALIDAD_BRILLO` (motivo `poca_luz`).
+
+Si se cumplen las dos, se informa `poco_rostro`. Con la señal no confiable, el monitor muestra "Condiciones no confiables" y **sigue detectando**: el aviso informa, no apaga la detección ni las alertas. Cada minuto del resumen guarda `confiable` (1 o 0). Los umbrales son propuestas y se calibran en el issue #78 con buena luz, poca luz y gafas (PA-09).
+
 ## 2. Parámetros (en `config.py`)
 | Parámetro | Valor por defecto | Rango sugerido | Significado |
 |---|---|---|---|
@@ -27,6 +34,9 @@ Además de los puntos del rostro, el modelo de MediaPipe entrega puntajes de ges
 | `VENTANA_N2_MIN` | 5 | 3 – 15 | Ventana en minutos para contar eventos. |
 | `VENTANA_N3_MIN` | 5 | 3 – 15 | Minutos después de una N2 en los que un nuevo evento escala a N3. |
 | `ENFRIAMIENTO_MIN` | 5 | 3 – 15 | Minutos sin repetir el mismo nivel. |
+| `VENTANA_CALIDAD_S` | 10 | 5 – 30 | Segundos que se revisan para decidir la calidad de la señal (E2-09). |
+| `UMBRAL_CALIDAD_ROSTRO` | 80 | 50 – 95 | % mínimo de cuadros con rostro para que la señal sea confiable. Propuesta (issue #78). |
+| `UMBRAL_CALIDAD_BRILLO` | 50 | 20 – 100 | Brillo mínimo de la imagen (0–255) para que la señal sea confiable. Propuesta (issue #78). |
 
 El umbral de parpadeo se calibró el 27/10 (D-17). Los demás valores son **propuestas** de partida; los de escalamiento se verificaron con PA-04 y PA-05.
 
@@ -36,6 +46,9 @@ El umbral de parpadeo se calibró el 27/10 (D-17). Los demás valores son **prop
 | **N1** | Ojos cerrados ≥ 2.0 s continuos (según la señal de cierre) | Alarma sonora | Altavoz del computador |
 | **N2** | ≥ 3 eventos en 5 minutos | "Llamada" con el mensaje: *Por favor, detenga el vehículo cuando sea seguro y realice una pausa activa.* | Tarjeta en el panel (simulada) |
 | **N3** | ≥ 1 evento nuevo dentro de los 5 minutos siguientes a una N2 | Correo al supervisor | Vista previa en el panel (simulada, no se envía) |
+
+### Punto seguro en la N2 (E3-09, Sprint 4)
+La llamada N2 agrega el punto seguro más cercano: *"El punto seguro más cercano es {nombre} ({tipo}, a {distancia} km)."* La ubicación es simulada por defecto (`UBICACION_SIMULADA`, vía Bogotá–Tunja) y los puntos salen de `assets/puntos_seguros.csv` (OpenStreetMap), sin internet. Si el CSV no tiene puntos, la llamada queda igual que antes. La ubicación real solo se usa con `--ubicacion windows` (D-20, issue #81).
 
 ### Plantilla del correo simulado (N3)
 ```
