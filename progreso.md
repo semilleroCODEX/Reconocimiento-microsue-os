@@ -220,3 +220,10 @@
 - Prueba en vivo (sesión 6, 30 FPS): minuto 0 normal (99.9 % rostro, brillo 131, confiable); minuto 1 tapando la cámara 40 s (34.5 % rostro, brillo 52.2, no confiable); minuto 2 incompleto guardado al salir. La sesión guardó `parpadeo` y 0.64.
 - Hallazgo: tapar la cámara baja el brillo a ≈ 52, cerca del umbral de 50; usarlo como referencia al calibrar en el #78.
 - Siguiente: #78 (aviso de condiciones no confiables en el monitor).
+
+## Sprint 4 · Día 1 (cont. 2) — 2026-11-21 · Liseth (A)
+- Corregido: `metricas.py` y su prueba no habían entrado en el PR #90 y `main` no funcionaba; se agregaron en el PR #91 (78 passed en una copia limpia). Desde ahora se revisa `git status` antes de cada PR.
+- Hecho: issue #78 (E2-09). `VentanaCalidad` evalúa los últimos 10 s y el monitor muestra en amarillo "Condiciones no confiables" (rostro poco visible o poca luz) sin detener la detección. pytest: 82 passed.
+- Prueba en vivo (sesión 7, 30 FPS): al tapar la cámara aparece "rostro poco visible" y desaparece unos 10 s después de destaparla.
+- Hallazgo: con persiana abajo y la pantalla con poco brillo, el brillo bajó solo de ≈ 131 a ≈ 100, por la exposición automática de la cámara. "Poca luz" no apareció; el umbral queda en 50 y se documenta como limitación en `docs/05`.
+- Estado del Sprint 4: #75 a #78 cerrados (frente A al día). Pendientes: #79 (Lorena), #80 y #82 (Sebastián) y #81 (opcional).
