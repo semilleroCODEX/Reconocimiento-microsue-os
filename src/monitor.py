@@ -31,7 +31,7 @@ import config
 # Sesiones, eventos y notificaciones en SQLite (frente B)
 import database
 # Resumen por minuto de la señal (E2-08)
-from metricas import AcumuladorMinuto
+from metricas import AcumuladorMinuto, VentanaCalidad
 # Detección del rostro y cálculo del EAR
 import vision
 # Duración de los cierres oculares
@@ -45,6 +45,7 @@ VERDE = (0, 200, 0)
 NARANJA = (0, 165, 255)
 ROJO = (0, 0, 255)
 GRIS = (170, 170, 170)
+AMARILLO = (0, 220, 255)
 BLANCO = (255, 255, 255)
 NEGRO = (0, 0, 0)
 
@@ -138,7 +139,7 @@ def _escribir(cuadro, texto, posicion, color, escala=0.7, grosor=2):
     cv2.putText(cuadro, texto, posicion, cv2.FONT_HERSHEY_SIMPLEX, escala, color, grosor, cv2.LINE_AA)
 
 
-def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None):
+def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None, calidad=None):
     """Dibuja los ojos, el EAR, el estado, los FPS, el último aviso y la ayuda (modifica el cuadro)."""
     # Tamaño del cuadro para ubicar los textos
     alto, ancho = cuadro.shape[:2]
@@ -161,6 +162,10 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None):
     if aviso:
         _escribir(cuadro, aviso, (15, 105), NARANJA, escala=0.6)
 
+    # Aviso de calidad (E2-09): solo cuando la señal no es confiable; la detección sigue funcionando
+    if calidad is not None and not calidad["confiable"]:
+        _escribir(cuadro, TEXTOS_CALIDAD[calidad["motivo"]], (15, alto - 45), AMARILLO, escala=0.6)
+
     # FPS en la esquina superior derecha
     texto_fps = f"FPS: {fps:.1f}"
     (ancho_texto, _), _ = cv2.getTextSize(texto_fps, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
@@ -178,6 +183,11 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None):
     if color_estado == ROJO:
         cv2.rectangle(cuadro, (0, 0), (ancho - 1, alto - 1), ROJO, 8)
 
+# Textos del aviso de calidad (sin tildes: putText de OpenCV no las dibuja), docs/05 sección 1c
+TEXTOS_CALIDAD = {
+    "poco_rostro": "Condiciones no confiables: rostro poco visible",
+    "poca_luz": "Condiciones no confiables: poca luz",
+}
 
 # Texto de la notificación N1, el mismo que usa datos_demo.py
 TEXTO_N1 = "Alarma sonora en el monitor"
@@ -369,6 +379,8 @@ def main():
         senal=config.SENAL_CIERRE, umbral_parpadeo=config.UMBRAL_PARPADEO,
     )
     contador = ContadorFPS()
+    # Calidad de la señal en los últimos segundos, para el aviso en pantalla (E2-09)
+    ventana_calidad = VentanaCalidad()
     # Último aviso de alerta y hasta cuándo se muestra
     aviso, aviso_hasta = None, 0.0
     # Momento real en que empieza la reproducción y último tiempo usado por el temporizador
@@ -399,9 +411,12 @@ def main():
 
             # Rostro, EAR, parpadeo y puntos de los ojos
             analisis = vision.analizar_cuadro(cuadro)
-                        # Resumen por minuto (E2-08): segundos desde el inicio (en video, el tiempo del video)
+            # Resumen por minuto (E2-08): segundos desde el inicio (en video, el tiempo del video)
             segundos = ahora if es_video else ahora - inicio_real
-            registro.agregar_cuadro(analisis, vision.calcular_brillo(cuadro), segundos)
+            brillo = vision.calcular_brillo(cuadro)
+            registro.agregar_cuadro(analisis, brillo, segundos)
+            # Calidad de los últimos segundos para el aviso en pantalla (E2-09)
+            calidad = ventana_calidad.agregar(analisis, brillo, segundos)
             # Duración del cierre y avisos de evento
             resultado = temporizador.actualizar(analisis["ear"], ahora, analisis["parpadeo"])
 
@@ -423,7 +438,7 @@ def main():
             # FPS de procesamiento (siempre con el reloj real), estado y dibujo
             fps = contador.actualizar(time.monotonic())
             texto, color = describir_estado(analisis, resultado, config.UMBRAL_SEGUNDOS)
-            dibujar(cuadro, analisis, texto, color, fps, aviso if ahora < aviso_hasta else None)
+            dibujar(cuadro, analisis, texto, color, fps, aviso if ahora < aviso_hasta else None, calidad)
             cv2.imshow(NOMBRE_VENTANA, cuadro)
 
             # En un video, espera lo necesario para reproducirlo a su velocidad real

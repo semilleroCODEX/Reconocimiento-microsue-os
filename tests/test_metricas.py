@@ -3,8 +3,10 @@
 # datetime: hora de inicio fija para que las pruebas den siempre lo mismo
 from datetime import datetime
 
-# Función y clase que se van a probar
-from metricas import AcumuladorMinuto, evaluar_calidad
+# Configuración del proyecto (duración de la ventana de calidad)
+import config
+# Clases y función que se van a probar
+from metricas import AcumuladorMinuto, VentanaCalidad, evaluar_calidad
 
 # Hora de inicio de las sesiones de prueba
 INICIO = datetime(2026, 11, 21, 15, 0, 0)
@@ -102,3 +104,41 @@ def test_cerrar_entrega_el_minuto_incompleto_una_sola_vez():
 def test_cerrar_sin_cuadros_devuelve_none():
     # Si el monitor se cierra antes de procesar un cuadro, no hay minuto que guardar
     assert AcumuladorMinuto(INICIO).cerrar() is None
+
+# ------------------------------------------------------------------
+# Ventana de calidad para el aviso en pantalla (E2-09, issue #78)
+# ------------------------------------------------------------------
+
+def test_ventana_con_buena_senal_es_confiable():
+    ventana = VentanaCalidad(segundos_ventana=10)
+    # 10 segundos a 10 cuadros por segundo, con rostro y buena luz
+    for i in range(100):
+        calidad = ventana.agregar(CON_ROSTRO, 120.0, i / 10)
+    assert calidad == {"confiable": True, "motivo": None}
+
+
+def test_ventana_avisa_poco_rostro_y_se_recupera():
+    ventana = VentanaCalidad(segundos_ventana=10)
+    # 10 s con rostro y luego 5 s tapando la cámara: 50 % de rostro en la ventana
+    for i in range(100):
+        ventana.agregar(CON_ROSTRO, 120.0, i / 10)
+    for i in range(100, 150):
+        calidad = ventana.agregar(SIN_ROSTRO, 120.0, i / 10)
+    assert calidad["motivo"] == "poco_rostro"
+    # 10 s más con rostro: los cuadros sin rostro salen de la ventana y vuelve a ser confiable
+    for i in range(150, 250):
+        calidad = ventana.agregar(CON_ROSTRO, 120.0, i / 10)
+    assert calidad["confiable"] is True
+
+
+def test_ventana_avisa_poca_luz():
+    ventana = VentanaCalidad(segundos_ventana=10)
+    # Rostro detectado pero imagen oscura (brillo 30)
+    for i in range(50):
+        calidad = ventana.agregar(CON_ROSTRO, 30.0, i / 10)
+    assert calidad == {"confiable": False, "motivo": "poca_luz"}
+
+
+def test_ventana_usa_el_valor_de_config_por_defecto():
+    # Sin indicar la duración, usa VENTANA_CALIDAD_S de config.py
+    assert VentanaCalidad().segundos_ventana == config.VENTANA_CALIDAD_S

@@ -87,3 +87,4 @@ Este ejemplo se convierte en las pruebas PT-10 y PT-16.
 - Las personas tienen formas de ojos distintas; un umbral único puede no servir para todas (el mejor umbral de parpadeo varió entre ≈ 0.60 y 0.66). Por eso es configurable, y la calibración personal está en la hoja de ruta (E2-06).
 - Las reglas no distinguen entre cerrar los ojos a propósito y un microsueño real.
 - El margen del umbral es estrecho: mirar muy hacia abajo acerca el parpadeo a 0.63 en algunas personas (issue #64, D-19).
+- La cámara web ajusta la exposición sola: al oscurecer el cuarto (persiana abajo y pantalla con poco brillo), el brillo medido bajó solo de ≈ 131 a ≈ 100, lejos del umbral de 50 (sesiones 6 y 7, 21/11). Por eso el aviso de "poca luz" solo aparece con oscuridad extrema; el aviso que funciona en la práctica es "rostro poco visible" (E2-09, issue #78). El umbral de brillo se mantiene en 50 para no generar falsos avisos.
