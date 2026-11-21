@@ -68,6 +68,21 @@ def calcular_parpadeo(categorias):
     return float(np.mean(puntajes)) if puntajes else None
 
 
+def calcular_brillo(cuadro):
+    """Brillo promedio de la imagen, de 0 (negro) a 255 (blanco). E2-08 y E2-09.
+
+    Entrada: imagen BGR de OpenCV (cuadro de la cámara o del video).
+    Salida: float con el brillo promedio. Solo se guarda este número, nunca la imagen (D-6).
+    """
+    # Si la imagen viene vacía (por ejemplo, un cuadro dañado del video), no hay brillo que medir
+    if cuadro is None or cuadro.size == 0:
+        return 0.0
+    # Convierte la imagen a escala de gris: cada píxel queda con un solo valor de 0 a 255
+    gris = cv2.cvtColor(cuadro, cv2.COLOR_BGR2GRAY)
+    # Promedia todos los píxeles y lo devuelve como número decimal normal de Python
+    return float(np.mean(gris))
+
+
 def _obtener_detector():
     """Crea el detector de MediaPipe la primera vez y lo reutiliza después."""
     # Si ya existe, lo devuelve sin crearlo otra vez

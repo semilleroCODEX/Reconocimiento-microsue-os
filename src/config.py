@@ -64,6 +64,19 @@ VENTANA_N3_MIN = 5
 ENFRIAMIENTO_MIN = 5
 
 # ------------------------------------------------------------------
+# Calidad de la señal (E2-08, E2-09, docs/05 sección 1c)
+# ------------------------------------------------------------------
+
+# Segundos recientes que se revisan para decidir si la señal es confiable
+VENTANA_CALIDAD_S = 10
+
+# Porcentaje mínimo de cuadros con rostro detectado para que la señal sea confiable (propuesta, issue #78)
+UMBRAL_CALIDAD_ROSTRO = 80
+
+# Brillo promedio mínimo de la imagen en gris, de 0 a 255, para que la señal sea confiable (propuesta, issue #78)
+UMBRAL_CALIDAD_BRILLO = 50
+
+# ------------------------------------------------------------------
 # Identificación ficticia (RNF-04): nunca usar nombres ni placas reales
 # ------------------------------------------------------------------
 

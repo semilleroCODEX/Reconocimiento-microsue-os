@@ -6,8 +6,11 @@ from types import SimpleNamespace
 # pytest: herramienta de pruebas; approx compara decimales y raises verifica errores
 import pytest
 
+# NumPy crea imágenes de prueba sin usar la cámara
+import numpy as np
+
 # Funciones que se van a probar
-from vision import calcular_ear, calcular_parpadeo
+from vision import calcular_brillo, calcular_ear, calcular_parpadeo
 
 
 def test_pt01_ear_ojo_abierto():
@@ -59,3 +62,28 @@ def test_analizar_cuadro_sin_rostro():
     resultado = analizar_cuadro(imagen_vacia)
     # Debe indicar que no hay rostro, sin EAR, parpadeo ni puntos (RF-04)
     assert resultado == {"rostro": False, "ear": None, "parpadeo": None, "puntos_ojos": []}
+
+
+def test_brillo_imagen_negra_y_blanca():
+    # Imagen de 10 × 10 píxeles completamente negra (los 3 canales en 0)
+    negra = np.zeros((10, 10, 3), dtype=np.uint8)
+    # Imagen de 10 × 10 píxeles completamente blanca (los 3 canales en 255)
+    blanca = np.full((10, 10, 3), 255, dtype=np.uint8)
+    # La negra da 0 y la blanca da 255
+    assert calcular_brillo(negra) == pytest.approx(0.0)
+    assert calcular_brillo(blanca) == pytest.approx(255.0)
+
+
+def test_brillo_mitad_oscura_mitad_clara():
+    # Imagen gris: mitad izquierda en 40 (poca luz) y mitad derecha en 120 (buena luz)
+    cuadro = np.zeros((10, 10, 3), dtype=np.uint8)
+    cuadro[:, :5] = 40
+    cuadro[:, 5:] = 120
+    # El promedio es (40 + 120) / 2 = 80
+    assert calcular_brillo(cuadro) == pytest.approx(80.0, abs=0.5)
+
+
+def test_brillo_imagen_vacia_da_cero():
+    # Un cuadro que no llegó (None) o sin píxeles no debe romper el monitor
+    assert calcular_brillo(None) == 0.0
+    assert calcular_brillo(np.zeros((0, 0, 3), dtype=np.uint8)) == 0.0

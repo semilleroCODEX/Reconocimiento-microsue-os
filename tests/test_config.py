@@ -36,3 +36,11 @@ def test_senal_de_cierre_valida():
 def test_umbral_parpadeo_en_rango():
     # El puntaje de parpadeo va de 0 a 1; el rango sugerido es 0.50 a 0.80 (docs/05)
     assert 0.50 <= config.UMBRAL_PARPADEO <= 0.80
+
+def test_calidad_de_la_senal_en_rango():
+    # Los parámetros de calidad deben estar dentro de los rangos sugeridos en docs/05 (sección 2)
+    assert 5 <= config.VENTANA_CALIDAD_S <= 30
+    # Porcentaje mínimo de cuadros con rostro
+    assert 50 <= config.UMBRAL_CALIDAD_ROSTRO <= 95
+    # Brillo mínimo en la escala de gris de 0 a 255
+    assert 20 <= config.UMBRAL_CALIDAD_BRILLO <= 100
