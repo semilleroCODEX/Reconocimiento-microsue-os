@@ -57,6 +57,7 @@ def test_minuto_completo_se_entrega_al_empezar_el_siguiente():
         "parpadeo_promedio": 0.1,
         "ear_promedio": 0.3,
         "confiable": 1,
+        "perclos": 0.0,
     }
 
 
@@ -142,3 +143,50 @@ def test_ventana_avisa_poca_luz():
 def test_ventana_usa_el_valor_de_config_por_defecto():
     # Sin indicar la duración, usa VENTANA_CALIDAD_S de config.py
     assert VentanaCalidad().segundos_ventana == config.VENTANA_CALIDAD_S
+
+# ------------------------------------------------------------------
+# PERCLOS del minuto (E2-10, issue #84)
+# ------------------------------------------------------------------
+
+# Prueba 1: el PERCLOS se calcula solo con los cuadros que tienen rostro
+def test_perclos_cuenta_solo_los_cuadros_con_rostro():
+    # Acumulador nuevo para la sesión de prueba
+    acumulador = AcumuladorMinuto(INICIO)
+    # 10 cuadros con rostro y el ojo cerrado
+    for s in range(10):
+        acumulador.agregar(CON_ROSTRO, 100.0, s, cerrado=True)
+    # 30 cuadros con rostro y el ojo abierto
+    for s in range(10, 40):
+        acumulador.agregar(CON_ROSTRO, 100.0, s)
+    # 20 cuadros sin rostro: no cuentan, aunque lleguen con cerrado=True
+    for s in range(40, 60):
+        acumulador.agregar(SIN_ROSTRO, 100.0, s, cerrado=True)
+    # 10 cerrados de 40 con rostro = 25.0 %
+    assert acumulador.cerrar()["perclos"] == 25.0
+
+
+# Prueba 2: un minuto sin rostro no tiene PERCLOS
+def test_perclos_sin_rostro_es_none():
+    # Acumulador nuevo para la sesión de prueba
+    acumulador = AcumuladorMinuto(INICIO)
+    # 10 cuadros sin rostro: no hay ojos que medir
+    for s in range(10):
+        acumulador.agregar(SIN_ROSTRO, 100.0, s)
+    # El PERCLOS queda vacío (None), no en 0
+    assert acumulador.cerrar()["perclos"] is None
+
+
+# Prueba 3: cada minuto empieza su PERCLOS desde cero
+def test_perclos_se_reinicia_en_cada_minuto():
+    # Acumulador nuevo para la sesión de prueba
+    acumulador = AcumuladorMinuto(INICIO)
+    # Minuto 0: 6 cuadros, los 3 primeros cerrados (50 %)
+    for s in range(6):
+        acumulador.agregar(CON_ROSTRO, 100.0, s, cerrado=s < 3)
+    # El primer cuadro del minuto 1 entrega el minuto 0
+    assert acumulador.agregar(CON_ROSTRO, 100.0, 60)["perclos"] == 50.0
+    # Minuto 1: 1 cerrado de 3 cuadros (el del segundo 60 venía abierto)
+    acumulador.agregar(CON_ROSTRO, 100.0, 61, cerrado=True)
+    acumulador.agregar(CON_ROSTRO, 100.0, 62)
+    # 1 de 3 = 33.3 % (redondeado a 1 decimal)
+    assert acumulador.cerrar()["perclos"] == 33.3

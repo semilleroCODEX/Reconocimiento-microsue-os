@@ -169,3 +169,15 @@ def test_el_monitor_guarda_un_minuto_y_el_ultimo_al_cerrar(tmp_path):
     por_minuto = database.obtener_resumen(registro.ruta_bd, registro.sesion_id)["por_minuto"]
     assert [m["numero"] for m in por_minuto] == [0, 1]
     assert [m["cuadros"] for m in por_minuto] == [60, 1]
+
+# Prueba: el monitor pasa el ojo cerrado al minuto y este trae su PERCLOS (E2-10, #84)
+def test_el_monitor_pasa_el_ojo_cerrado_al_minuto(tmp_path):
+    # Registro sobre una base temporal (no toca data/somnus.db)
+    registro, _ = nuevo_registro(tmp_path)
+    # Cuadro con rostro, como lo entrega vision.analizar_cuadro
+    cuadro = {"rostro": True, "ear": 0.30, "parpadeo": 0.10}
+    # Minuto 0: los primeros 15 de 60 cuadros con el ojo cerrado, como lo diría resultado["cerrado"]
+    for s in range(60):
+        registro.agregar_cuadro(cuadro, 100.0, s, cerrado=s < 15)
+    # El primer cuadro del minuto 1 entrega el minuto 0: 15 de 60 = 25.0 %
+    assert registro.agregar_cuadro(cuadro, 100.0, 60)["perclos"] == 25.0

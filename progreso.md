@@ -227,3 +227,11 @@
 - Prueba en vivo (sesión 7, 30 FPS): al tapar la cámara aparece "rostro poco visible" y desaparece unos 10 s después de destaparla.
 - Hallazgo: con persiana abajo y la pantalla con poco brillo, el brillo bajó solo de ≈ 131 a ≈ 100, por la exposición automática de la cámara. "Poca luz" no apareció; el umbral queda en 50 y se documenta como limitación en `docs/05`.
 - Estado del Sprint 4: #75 a #78 cerrados (frente A al día). Pendientes: #79 (Lorena), #80 y #82 (Sebastián) y #81 (opcional).
+
+## Sprint 5 (adelantado) · Día 1 — 2026-11-22 · Liseth (A)
+- Hecho: contrato del Sprint 5 en `docs/04` y `docs/05` (PR #93, cierra #83).
+- Hecho: issue #84 (E2-10, monitor). `AcumuladorMinuto.agregar(..., cerrado=False)` cuenta los cuadros con rostro con el ojo cerrado según el temporizador (`resultado["cerrado"]`, parpadeo > 0.64) y el minuto trae `perclos` (%, 1 decimal; `None` sin rostro). El monitor suma el cuadro al minuto después del temporizador y muestra el PERCLOS de cada minuto en la consola. 4 pruebas nuevas sin cámara. pytest: 86 passed.
+- Prueba en vivo (sesión 9, 30 FPS, buena luz, sin gafas): minuto 0 normal, PERCLOS 1.8 %; minuto 1 con unos 10 cierres de ≈ 1 s, 13.9 % (≈ 8 s cerrados de 60), sin eventos. En la sesión 8 el minuto 0 dio 1.4 %, pero se salió antes de que se imprimiera el minuto 1.
+- Nota para el #85 (Lorena): `registrar_resumen_minuto` ignora la clave `perclos`, así que este PR no toca `database.py`. Falta la columna `resumen_minuto.perclos`, guardarla en el INSERT y entregarla en `por_minuto` y `analitica`. Mientras tanto el PERCLOS solo se ve en la consola, y el último minuto (incompleto) no se imprime.
+- Estado: al 22/11 a las 14:20, #79, #80 y #85 siguen sin comentarios, ramas ni PR.
+- Siguiente: según lo acordado, tomar el #79 (cambio de responsable de Lorena a Liseth) y después el #80.
