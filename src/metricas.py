@@ -63,8 +63,10 @@ class AcumuladorMinuto:
         # Puntajes de parpadeo y EAR de los cuadros con rostro
         self._parpadeos = []
         self._ears = []
+        # Cuadros con rostro en que el ojo estaba cerrado (para el PERCLOS, E2-10)
+        self._cerrados = 0
 
-    def agregar(self, analisis, brillo, segundos):
+    def agregar(self, analisis, brillo, segundos, cerrado=False):
         """Suma un cuadro al minuto en curso.
 
         Entrada: analisis (dict de vision.analizar_cuadro), brillo (float de vision.calcular_brillo)
@@ -95,6 +97,10 @@ class AcumuladorMinuto:
             # Guarda el EAR si se pudo calcular
             if analisis.get("ear") is not None:
                 self._ears.append(analisis["ear"])
+            # Cuenta el cuadro como cerrado si el temporizador lo dijo (resultado["cerrado"])
+            if cerrado:
+                self._cerrados += 1
+                
         # Devuelve el minuto cerrado (o None)
         return terminado
 
@@ -129,6 +135,8 @@ class AcumuladorMinuto:
             "parpadeo_promedio": _promedio(self._parpadeos, 3),
             "ear_promedio": _promedio(self._ears, 3),
             "confiable": 1 if calidad["confiable"] else 0,
+            # PERCLOS: % de los cuadros con rostro con el ojo cerrado, 1 decimal; None sin rostro (E2-10)
+            "perclos": round(100 * self._cerrados / self._con_rostro, 1) if self._con_rostro else None,
         }
 
 

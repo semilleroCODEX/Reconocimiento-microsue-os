@@ -282,17 +282,19 @@ class RegistroSesion:
         self.inicio_evento = None
         self.n3_pendiente = False
 
-    def agregar_cuadro(self, analisis, brillo, segundos):
+    def agregar_cuadro(self, analisis, brillo, segundos, cerrado=False):
         """Suma el cuadro al resumen por minuto y guarda el minuto que se cierre (E2-08).
 
         Entrada: analisis (dict de vision.analizar_cuadro), brillo (float) y segundos desde el inicio de la sesión.
         Salida: dict del minuto guardado, o None si el minuto sigue en curso.
         """
         # El acumulador devuelve un minuto solo cuando llega el primer cuadro del minuto siguiente
-        minuto = self.acumulador.agregar(analisis, brillo, segundos)
+        minuto = self.acumulador.agregar(analisis, brillo, segundos, cerrado)
         # Si se cerró un minuto, se guarda en la base de datos (#77)
         if minuto is not None:
             database.registrar_resumen_minuto(self.ruta_bd, self.sesion_id, minuto)
+            # Muestra el PERCLOS del minuto en la consola (la base aún no lo guarda: issue #85)
+            print(f"Minuto {minuto['numero']}: PERCLOS {minuto['perclos']} %")
         return minuto
 
     def cerrar(self):
@@ -414,11 +416,12 @@ def main():
             # Resumen por minuto (E2-08): segundos desde el inicio (en video, el tiempo del video)
             segundos = ahora if es_video else ahora - inicio_real
             brillo = vision.calcular_brillo(cuadro)
-            registro.agregar_cuadro(analisis, brillo, segundos)
             # Calidad de los últimos segundos para el aviso en pantalla (E2-09)
             calidad = ventana_calidad.agregar(analisis, brillo, segundos)
             # Duración del cierre y avisos de evento
             resultado = temporizador.actualizar(analisis["ear"], ahora, analisis["parpadeo"])
+            # Resumen por minuto (E2-08) con el ojo cerrado según el temporizador, para el PERCLOS (E2-10)
+            registro.agregar_cuadro(analisis, brillo, segundos, resultado["cerrado"])
 
             # Evento nuevo: hora real de inicio = ahora menos lo que llevan cerrados los ojos
             if resultado["evento_nuevo"]:
