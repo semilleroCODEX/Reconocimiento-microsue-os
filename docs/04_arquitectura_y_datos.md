@@ -68,6 +68,10 @@ Para trabajar en paralelo, los tres frentes acuerdan **qué entrega y qué recib
 | `punto_seguro_cercano(latitud, longitud)` | `ubicacion.py` | B | Coordenadas | `dict`: `nombre`, `tipo` (`estacion`, `peaje` o `area_descanso`) y `distancia_km`, o `None`. Lee `config.RUTA_PUNTOS_SEGUROS` sin internet (E3-09) |
 | `contenido_llamada(punto_seguro=None)` | `alerts.py` | B | `dict` del punto seguro o `None` | Texto de la llamada N2; sin punto seguro es igual al de hoy (E3-09) |
 | `registrar_notificacion(..., ubicacion=None, punto_seguro=None)` | `database.py` | B | Los de siempre, más los `dict` de ubicación y punto seguro (opcionales, solo para N2) | `int` id de la notificación (E3-09) |
+| `AcumuladorMinuto.agregar(analisis, brillo, segundos, cerrado=False)` | `metricas.py` | A | Igual que en el Sprint 4, más `cerrado` (`resultado["cerrado"]` del temporizador) | El `dict` del minuto incluye `perclos`: % de los cuadros con rostro con el ojo cerrado, o `None` si no hubo rostro (E2-10) |
+| `registrar_resumen_minuto(ruta_bd, sesion_id, minuto)` | `database.py` | B | El `dict` del minuto puede traer `perclos` (opcional) | `int` id del minuto (E2-10) |
+| `obtener_resumen(sesion_id)` (Sprint 5) | `database.py` | B | Id de sesión | Además: `analitica` (`dict` con `perclos`, `eventos_por_hora` y `minutos_hasta_primer_evento`, cada uno `None` si no aplica) y, en cada notificación, `id` y `verificacion` (E2-10, E2-11) |
+| `registrar_verificacion(ruta_bd, notificacion_id, verificacion)` | `database.py` | B | Id de una notificación **N3** y `"confirmada"` o `"falsa_alarma"` | `None`; lanza `ValueError` si el valor no es válido o la notificación no es N3 (E2-11) |
 
 **Constantes nuevas en `config.py` (Sprint 4):** `VENTANA_CALIDAD_S = 10`, `UMBRAL_CALIDAD_ROSTRO = 80` (% mínimo de cuadros con rostro), `UMBRAL_CALIDAD_BRILLO = 50` (brillo mínimo, 0–255), `UBICACION_SIMULADA = (5.146, -73.683)` (vía Bogotá–Tunja) y `RUTA_PUNTOS_SEGUROS = "assets/puntos_seguros.csv"`. Los umbrales de calidad son propuestas que se calibran en el issue #78.
 
@@ -149,6 +153,7 @@ erDiagram
         real brillo_promedio
         real parpadeo_promedio
         real ear_promedio
+        real perclos
         int confiable
     }
     NOTIFICACION {
@@ -163,6 +168,7 @@ erDiagram
         real latitud
         real longitud
         text punto_seguro
+        text verificacion
     }
 ```
 
@@ -187,6 +193,7 @@ erDiagram
 | notificacion.fuente_ubicacion | Texto | `simulada` o `real` | Origen de la ubicación de la N2 (E3-09, D-20). Vacío en N1, N3 y notificaciones anteriores. |
 | notificacion.latitud / longitud | Real | grados, 3 decimales (≈ 110 m) | Ubicación al emitir la N2, redondeada (D-20). La real solo con `--ubicacion windows` y consentimiento escrito. |
 | notificacion.punto_seguro | Texto | `Nombre (tipo, X.X km)` | Punto seguro más cercano sugerido en la N2, tomado de `assets/puntos_seguros.csv` (OpenStreetMap). |
+| notificacion.verificacion | Texto | `confirmada` o `falsa_alarma` | Revisión del supervisor en el panel, solo para N3 (E2-11). Vacío mientras no se verifica. Sirve como etiqueta para medir la precisión. |
 | resumen_minuto.numero | Entero | 0, 1, 2… | Minuto de la sesión, contado desde el inicio (en `--video`, con el tiempo del video). |
 | resumen_minuto.inicio | Texto | ISO 8601 | Momento en que empezó ese minuto. |
 | resumen_minuto.cuadros | Entero | cuadros | Cuadros procesados en el minuto; el último puede estar incompleto. |
@@ -195,6 +202,7 @@ erDiagram
 | resumen_minuto.parpadeo_promedio | Real | adimensional, 3 decimales | Puntaje de parpadeo promedio en los cuadros con rostro; vacío si no hubo rostro. |
 | resumen_minuto.ear_promedio | Real | adimensional, 3 decimales | EAR promedio en los cuadros con rostro; vacío si no hubo rostro. |
 | resumen_minuto.confiable | Entero | 1 o 0 | 1 si el minuto cumple los umbrales de calidad (`UMBRAL_CALIDAD_ROSTRO` y `UMBRAL_CALIDAD_BRILLO`, E2-09). |
+| resumen_minuto.perclos | Real | %, 1 decimal | Porcentaje de los cuadros con rostro en que el ojo estaba cerrado según la señal vigente (D-17, D-19); vacío si no hubo rostro (E2-10). |
 
 **Lo que NO se guarda:** imágenes, video, nombres reales, placas reales ni datos biométricos más allá del valor numérico del EAR (RNF-03). Las mediciones de calibración (`scripts/medir_ojos.py`) guardan solo números en `data/` y tampoco se suben.
 La ubicación se guarda solo en la N2, redondeada a 3 decimales, y la base de datos nunca se sube a GitHub (D-20).
