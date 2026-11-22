@@ -23,6 +23,12 @@ El monitor revisa en cada cuadro los últimos `VENTANA_CALIDAD_S` segundos. La s
 
 Si se cumplen las dos, se informa `poco_rostro`. Con la señal no confiable, el monitor muestra "Condiciones no confiables" y **sigue detectando**: el aviso informa, no apaga la detección ni las alertas. Cada minuto del resumen guarda `confiable` (1 o 0). Los umbrales son propuestas y se calibran en el issue #78 con buena luz, poca luz y gafas (PA-09).
 
+## 1d. PERCLOS y analítica de la sesión (E2-10, Sprint 5)
+- **PERCLOS del minuto:** porcentaje de los cuadros con rostro en que el ojo estaba cerrado, con la misma regla del temporizador (parpadeo > `UMBRAL_PARPADEO`, D-17 y D-19). Cuenta todos los cierres, también los parpadeos normales; por eso se compara entre minutos y sesiones, no contra un valor absoluto.
+- **PERCLOS de la sesión:** promedio de los minutos, ponderado por los cuadros con rostro de cada minuto.
+- **Eventos por hora:** eventos de la sesión ÷ horas de sesión (hasta `fin` o hasta ahora si sigue en curso); vacío si la sesión dura menos de 1 minuto.
+- **Minutos hasta el primer evento:** desde el inicio de la sesión hasta el primer evento, con 1 decimal; vacío si no hubo eventos.
+
 ## 2. Parámetros (en `config.py`)
 | Parámetro | Valor por defecto | Rango sugerido | Significado |
 |---|---|---|---|
