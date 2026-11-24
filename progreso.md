@@ -235,3 +235,6 @@
 - Nota para el #85 (Lorena): `registrar_resumen_minuto` ignora la clave `perclos`, así que este PR no toca `database.py`. Falta la columna `resumen_minuto.perclos`, guardarla en el INSERT y entregarla en `por_minuto` y `analitica`. Mientras tanto el PERCLOS solo se ve en la consola, y el último minuto (incompleto) no se imprime.
 - Estado: al 22/11 a las 14:20, #79, #80 y #85 siguen sin comentarios, ramas ni PR.
 - Siguiente: según lo acordado, tomar el #79 (cambio de responsable de Lorena a Liseth) y después el #80.
+## Sprint 4 · 2026-11-23 · Lorena (B)
+- Hecho: `scripts/datos_demo.py` completa el #77. La sesión de ejemplo guarda `senal_cierre = "parpadeo"` y `umbral_parpadeo = 0.64`, y 7 minutos de `resumen_minuto` (el minuto 4 con poca luz queda no confiable y el 6 está incompleto). Así Sebastián puede probar el gráfico por minuto y el indicador de calidad del #80 sin cámara. Prueba nueva en `tests/test_datos_demo.py`. pytest: 87 passed.
+- Propuesta para el #79: publicar `v1.1.0` sin el #79 y dejarlo para `v1.2.0`, porque los puntos seguros deben ser reales de OpenStreetMap.
