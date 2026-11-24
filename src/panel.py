@@ -24,31 +24,6 @@ import database
 # Configura la pestaña del navegador y el diseño ancho
 st.set_page_config(page_title="SOMNUS AI", page_icon="🧠", layout="wide")
 
-# Barra lateral informativa (sin controles falsos: RNF-07)
-with st.sidebar:
-    # Nombre del sistema
-    st.markdown("## 🧠 SOMNUS AI")
-    st.caption("Prototipo académico de apoyo a la seguridad vial")
-    st.divider()
-
-    # Datos ficticios de la sesión, tomados de config.py
-    st.markdown("### Sesión")
-    st.write(f"Conductor: {config.ALIAS_CONDUCTOR}")
-    st.write(f"Vehículo: {config.ALIAS_VEHICULO}")        
-    # Señal que decide si los ojos están cerrados, leída de config.py (D-17)
-    st.markdown("### Detección vigente")
-    if config.SENAL_CIERRE == "parpadeo":
-        # Con esta señal, el ojo está cerrado si el puntaje de parpadeo supera el umbral
-        st.write("Señal de cierre: parpadeo (MediaPipe)")
-        st.write(f"Umbral de parpadeo: {config.UMBRAL_PARPADEO}")
-    else:
-        # Con esta señal, el ojo está cerrado si el EAR baja del umbral
-        st.write("Señal de cierre: EAR")
-        st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
-    # Duración mínima del cierre para registrar un evento
-    st.write(f"Duración mínima: {config.UMBRAL_SEGUNDOS} s")
-
-
 def cargar_resumen():
     """Devuelve el resumen de la última sesión, o None si todavía no hay datos.
 
@@ -69,6 +44,40 @@ def cargar_resumen():
         # Base creada pero sin tablas, por ejemplo
         return None
 
+
+# Lee los datos de la última sesión; la barra lateral también los usa
+resumen = cargar_resumen()
+
+# Barra lateral informativa (sin controles falsos: RNF-07)
+with st.sidebar:
+    # Nombre del sistema
+    st.markdown("## 🧠 SOMNUS AI")
+    st.caption("Prototipo académico de apoyo a la seguridad vial")
+    st.divider()
+
+    # Datos ficticios de la sesión, tomados de config.py
+    st.markdown("### Sesión")
+    st.write(f"Conductor: {config.ALIAS_CONDUCTOR}")
+    st.write(f"Vehículo: {config.ALIAS_VEHICULO}")
+
+    # Señal y umbral que usó la sesión, leídos de la base de datos (D-17, E2-08)
+    st.markdown("### Detección de la sesión")
+    if resumen is None:
+        # Sin sesiones no hay nada que mostrar
+        st.write("Todavía no hay sesiones.")
+    elif resumen["senal_cierre"] == "parpadeo":
+        # El ojo se considera cerrado si el puntaje de parpadeo supera el umbral
+        st.write("Señal de cierre: parpadeo (MediaPipe)")
+        st.write(f"Umbral de parpadeo: {resumen['umbral_parpadeo']}")
+    elif resumen["senal_cierre"] == "ear":
+        # El ojo se considera cerrado si el EAR baja del umbral (valor de config.py)
+        st.write("Señal de cierre: EAR")
+        st.write(f"Umbral de EAR: {config.UMBRAL_EAR}")
+    else:
+        # La sesión no guardó la señal (sesiones antiguas o datos de demostración sin ella)
+        st.write("Señal no registrada en esta sesión")
+    # Duración mínima del cierre para registrar un evento
+    st.write(f"Duración mínima: {config.UMBRAL_SEGUNDOS} s")
 
 # Estilos reutilizados del prototipo (referencia/app_v0_prototipo.py)
 st.markdown(
@@ -174,7 +183,65 @@ else:
         },
     )
 
-# Notificaciones simuladas (RF-18 y RF-19)
+# Gráfico por minuto y calidad de la señal (Sprint 4: E2-08 y E2-09)
+st.markdown("### Calidad de la señal por minuto")
+
+# Lista de minutos que guardó la sesión (puede venir vacía)
+minutos = resumen.get("por_minuto") or []
+
+if not minutos:
+    # Sin resumen por minuto no hay nada que graficar
+    st.info("Esta sesión no tiene resumen por minuto todavía.")
+else:
+    # Convierte la lista en tabla con nombres en español (RNF-06)
+    tabla_minutos = pd.DataFrame(minutos).rename(
+        columns={
+            "numero": "Minuto",
+            "parpadeo_promedio": "Parpadeo promedio",
+            "pct_rostro": "% de cuadros con rostro",
+        }
+    ).set_index("Minuto")
+
+    # Calidad del último minuto: la base de datos ya la calcula (columna "confiable")
+    ultimo = minutos[-1]["confiable"]
+    if ultimo is None:
+        texto_calidad = "Sin datos"
+    elif ultimo:
+        texto_calidad = "Confiable"
+    else:
+        texto_calidad = "No confiable"
+
+    # Cuenta los minutos con señal no confiable
+    no_confiables = sum(1 for m in minutos if m["confiable"] is not None and not m["confiable"])
+
+    col_c1, col_c2 = st.columns(2)
+    col_c1.metric("Calidad de la señal (último minuto)", texto_calidad)
+    col_c2.metric("Minutos con señal no confiable", f"{no_confiables} de {len(minutos)}")
+
+    # Criterio de calidad, leído de config.py
+    st.caption(
+        f"La señal es confiable si al menos {config.UMBRAL_CALIDAD_ROSTRO} % de los cuadros "
+        f"tiene rostro y el brillo promedio es de {config.UMBRAL_CALIDAD_BRILLO} o más (de 0 a 255)."
+    )
+
+    # Si el último minuto no es confiable, avisa que las alertas pueden fallar
+    if ultimo is not None and not ultimo:
+        st.warning("La señal no es confiable: el sistema puede no detectar los cierres de ojos.")
+
+    col_g1, col_g2 = st.columns(2)
+
+    # Parpadeo promedio por minuto, con el umbral de la sesión si existe
+    datos_parpadeo = tabla_minutos[["Parpadeo promedio"]]
+    if resumen.get("umbral_parpadeo") is not None:
+        datos_parpadeo = datos_parpadeo.assign(**{"Umbral de parpadeo": resumen["umbral_parpadeo"]})
+    col_g1.markdown("**Parpadeo promedio por minuto**")
+    col_g1.line_chart(datos_parpadeo)
+
+    # Porcentaje de cuadros con rostro por minuto
+    col_g2.markdown("**% de cuadros con rostro por minuto**")
+    col_g2.line_chart(tabla_minutos[["% de cuadros con rostro"]])
+    
+    # Notificaciones simuladas (RF-18 y RF-19)
 st.markdown("### Notificaciones simuladas")
 
 # Nombres legibles de los estados que guarda la base de datos
