@@ -110,13 +110,16 @@ def crear_tablas(ruta_bd):
         # Columnas nuevas de la sesión (E2-08): señal de cierre y su umbral; vacías en sesiones viejas
         _agregar_columna(conexion, "sesion", "senal_cierre", "TEXT")
         _agregar_columna(conexion, "sesion", "umbral_parpadeo", "REAL")
+        # Columna nueva del minuto (E2-10, #85): PERCLOS; vacía en bases creadas antes del Sprint 5
+        _agregar_columna(conexion, "resumen_minuto", "perclos", "REAL")
 
 
 def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
-                 senal_cierre=None, umbral_parpadeo=None):
+                 senal_cierre=None, umbral_parpadeo=None, inicio=None):
     """Registra una sesión nueva y devuelve su id. Pruebas: PT-12 y #77.
 
     senal_cierre y umbral_parpadeo son opcionales (Sprint 4): quien no los envía sigue funcionando igual.
+    inicio es opcional (#85): solo lo usa datos_demo.py para una sesión con fecha fija; si no llega, es ahora.
     """
     # Abre la base de datos
     with _conectar(ruta_bd) as conexion:
@@ -124,7 +127,7 @@ def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_se
         cursor = conexion.execute(
             "INSERT INTO sesion (inicio, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente, "
             "senal_cierre, umbral_parpadeo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (_ahora(), alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
+            (inicio or _ahora(), alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
              senal_cierre, umbral_parpadeo),
         )
         # Guarda el id que SQLite le asignó a la sesión nueva
@@ -133,12 +136,15 @@ def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_se
     return sesion_id
 
 
-def cerrar_sesion(ruta_bd, sesion_id):
-    """Registra la hora de fin de la sesión. Prueba: PT-12."""
+def cerrar_sesion(ruta_bd, sesion_id, fin=None):
+    """Registra la hora de fin de la sesión. Prueba: PT-12.
+
+    fin es opcional (#85): solo lo usa datos_demo.py; si no llega, es la hora actual.
+    """
     # Abre la base de datos
     with _conectar(ruta_bd) as conexion:
         # Escribe la hora actual en la columna fin de esa sesión
-        conexion.execute("UPDATE sesion SET fin = ? WHERE id = ?", (_ahora(), sesion_id))
+        conexion.execute("UPDATE sesion SET fin = ? WHERE id = ?", (fin or _ahora(), sesion_id))
 
 
 def registrar_evento(ruta_bd, sesion_id, inicio):
@@ -171,17 +177,20 @@ def registrar_resumen_minuto(ruta_bd, sesion_id, minuto):
     """Guarda el resumen de un minuto de la sesión y devuelve su id (E2-08, #77).
 
     Entrada: id de la sesión y dict de metricas.AcumuladorMinuto con numero, inicio, cuadros,
-    pct_rostro, brillo_promedio, parpadeo_promedio, ear_promedio y confiable (docs/04, sección 2).
+    pct_rostro, brillo_promedio, parpadeo_promedio, ear_promedio y confiable (docs/04, sección 2),
+    y desde el Sprint 5 perclos (opcional, E2-10).
     """
     # Abre la base de datos
     with _conectar(ruta_bd) as conexion:
         # Inserta el minuto; los nombres del dict son los mismos de las columnas (contrato)
         cursor = conexion.execute(
             "INSERT INTO resumen_minuto (sesion_id, numero, inicio, cuadros, pct_rostro, brillo_promedio, "
-            "parpadeo_promedio, ear_promedio, confiable) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "parpadeo_promedio, ear_promedio, confiable, perclos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (sesion_id, minuto["numero"], minuto["inicio"], minuto["cuadros"], minuto["pct_rostro"],
              minuto["brillo_promedio"], minuto["parpadeo_promedio"], minuto["ear_promedio"],
-             minuto["confiable"]),
+             minuto["confiable"],
+             # perclos es opcional (E2-10, #85): .get devuelve None si el minuto no lo trae
+             minuto.get("perclos")),
         )
         # Guarda el id que SQLite le asignó al minuto
         minuto_id = cursor.lastrowid
@@ -230,7 +239,7 @@ def obtener_resumen(ruta_bd, sesion_id):
         # Lee el resumen por minuto de la sesión, en orden (E2-08, para el gráfico del panel)
         filas_minutos = conexion.execute(
             "SELECT numero, inicio, cuadros, pct_rostro, brillo_promedio, parpadeo_promedio, ear_promedio, "
-            "confiable FROM resumen_minuto WHERE sesion_id = ? ORDER BY numero",
+            "confiable, perclos FROM resumen_minuto WHERE sesion_id = ? ORDER BY numero",
             (sesion_id,),
         ).fetchall()
         # Lee los eventos ya cerrados (con duración), ordenados por hora (RF-17)
@@ -258,11 +267,11 @@ def obtener_resumen(ruta_bd, sesion_id):
         for fecha, nivel, tipo, contenido, estado in filas_notificaciones
     ]
 
-        # Arma la lista de minutos como diccionarios, con los nombres de las columnas (E2-08)
+    # Arma la lista de minutos como diccionarios, con los nombres de las columnas (E2-08 y E2-10)
     claves_minuto = ("numero", "inicio", "cuadros", "pct_rostro", "brillo_promedio",
-                     "parpadeo_promedio", "ear_promedio", "confiable")
+                     "parpadeo_promedio", "ear_promedio", "confiable", "perclos")
     por_minuto = [dict(zip(claves_minuto, fila)) for fila in filas_minutos]
-        
+
     # Arma la lista de eventos con las mismas claves que ya usa el panel
     eventos = [
         # La hora es la parte HH:MM:SS de la fecha ISO 8601
@@ -305,6 +314,53 @@ def obtener_resumen(ruta_bd, sesion_id):
         "senal_cierre": senal_cierre,
         "umbral_parpadeo": umbral_parpadeo,
         "por_minuto": por_minuto,
+        # Analítica de la sesión (E2-10, #85, docs/05 sección 1d)
+        "analitica": calcular_analitica(inicio, fin, [inicio_evento for inicio_evento, _, _ in filas], por_minuto),
+    }
+
+
+def _fecha(texto):
+    """Convierte una fecha ISO 8601 (con espacio o con T) en datetime. Uso interno."""
+    return datetime.fromisoformat(texto)
+
+
+def calcular_analitica(inicio, fin, inicios_eventos, por_minuto, ahora=None):
+    """Calcula la analítica de la sesión según docs/05, sección 1d (E2-10, #85).
+
+    Entrada: inicio y fin de la sesión (fin es None si sigue en curso), la hora de inicio de cada
+    evento cerrado, la lista por_minuto de obtener_resumen y, solo en las pruebas, la hora actual.
+    Salida: dict con perclos, eventos_por_hora y minutos_hasta_primer_evento; cada uno None si no aplica.
+    """
+    # PERCLOS de la sesión: promedio de los minutos, ponderado por los cuadros con rostro de cada minuto
+    suma = 0.0
+    peso_total = 0.0
+    for minuto in por_minuto:
+        # Los minutos sin PERCLOS (sin rostro o de bases viejas) no cuentan
+        if minuto["perclos"] is None:
+            continue
+        # Cuadros con rostro del minuto = cuadros x % de rostro
+        peso = minuto["cuadros"] * minuto["pct_rostro"] / 100
+        suma += minuto["perclos"] * peso
+        peso_total += peso
+    perclos = round(suma / peso_total, 1) if peso_total > 0 else None
+
+    # Eventos por hora: eventos / horas de sesión, hasta fin o hasta ahora si sigue en curso
+    momento_final = _fecha(fin) if fin else (ahora or datetime.now())
+    segundos = (momento_final - _fecha(inicio)).total_seconds()
+    # Vacío si la sesión dura menos de 1 minuto (sería un número engañoso)
+    eventos_por_hora = round(len(inicios_eventos) / (segundos / 3600), 1) if segundos >= 60 else None
+
+    # Minutos hasta el primer evento, con 1 decimal; vacío si no hubo eventos
+    if inicios_eventos:
+        primero = min(_fecha(texto) for texto in inicios_eventos)
+        minutos_hasta_primer_evento = round((primero - _fecha(inicio)).total_seconds() / 60, 1)
+    else:
+        minutos_hasta_primer_evento = None
+
+    return {
+        "perclos": perclos,
+        "eventos_por_hora": eventos_por_hora,
+        "minutos_hasta_primer_evento": minutos_hasta_primer_evento,
     }
 
 

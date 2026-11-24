@@ -306,7 +306,8 @@ def test_resumen_por_minuto_ordenado(ruta_bd):
     # El resumen los entrega ordenados por número de minuto, con los mismos campos
     por_minuto = database.obtener_resumen(ruta_bd, sesion_id)["por_minuto"]
     assert [m["numero"] for m in por_minuto] == [0, 1]
-    assert por_minuto[0] == _minuto(0)
+    # Sin perclos en el minuto, la columna queda vacía (E2-10, #85)
+    assert por_minuto[0] == {**_minuto(0), "perclos": None}
     assert por_minuto[1]["confiable"] == 0
 
 
@@ -314,3 +315,90 @@ def test_minuto_de_una_sesion_inexistente_es_rechazado(ruta_bd):
     # Las llaves foráneas impiden guardar minutos de una sesión que no existe
     with pytest.raises(sqlite3.IntegrityError):
         database.registrar_resumen_minuto(ruta_bd, 999, _minuto(0))
+
+# ------------------------------------------------------------------
+# Sprint 5, issue #85: PERCLOS por minuto y analítica de la sesión (E2-10, docs/05 sección 1d)
+# ------------------------------------------------------------------
+
+from datetime import datetime
+
+
+def _sesion_fija(ruta, inicio="2026-11-21 15:00:00", fin=None):
+    # Sesión con inicio (y fin) conocidos, para que los cálculos de tiempo den números exactos
+    sesion_id = database.crear_sesion(ruta, "Conductor de prueba", "DEMO-001", 0.21, 2.0, "camara",
+                                      inicio=inicio)
+    if fin:
+        database.cerrar_sesion(ruta, sesion_id, fin=fin)
+    return sesion_id
+
+
+def _evento(ruta, sesion_id, inicio):
+    # Evento cerrado de 2.5 s
+    evento_id = database.registrar_evento(ruta, sesion_id, inicio)
+    database.cerrar_evento(ruta, evento_id, 2.5, 0.15)
+
+
+def test_minuto_guarda_perclos(ruta_bd):
+    # El monitor envía el perclos del minuto (E2-10) y obtener_resumen lo devuelve
+    sesion_id = _sesion_fija(ruta_bd)
+    database.registrar_resumen_minuto(ruta_bd, sesion_id, {**_minuto(0), "perclos": 13.9})
+    assert database.obtener_resumen(ruta_bd, sesion_id)["por_minuto"][0]["perclos"] == 13.9
+
+
+def test_base_vieja_recibe_la_columna_perclos(ruta_bd):
+    # crear_tablas agrega la columna sin duplicarla
+    database.crear_tablas(ruta_bd)
+    assert _columnas(ruta_bd, "resumen_minuto").count("perclos") == 1
+
+
+def test_analitica_con_ejemplo(ruta_bd):
+    # Sesión de 30 minutos, 3 eventos y el primero a los 4.5 minutos
+    sesion_id = _sesion_fija(ruta_bd, fin="2026-11-21 15:30:00")
+    for hora in ("15:04:30", "15:12:00", "15:20:00"):
+        _evento(ruta_bd, sesion_id, f"2026-11-21 {hora}")
+    # PERCLOS ponderado: minuto 0 con 100 cuadros con rostro y 2 %, minuto 1 con 50 y 8 %
+    database.registrar_resumen_minuto(ruta_bd, sesion_id,
+                                      {**_minuto(0), "cuadros": 100, "pct_rostro": 100.0, "perclos": 2.0})
+    database.registrar_resumen_minuto(ruta_bd, sesion_id,
+                                      {**_minuto(1), "cuadros": 100, "pct_rostro": 50.0, "perclos": 8.0})
+    analitica = database.obtener_resumen(ruta_bd, sesion_id)["analitica"]
+    # (2 x 100 + 8 x 50) / 150 = 4.0
+    assert analitica["perclos"] == 4.0
+    # 3 eventos en media hora = 6 por hora
+    assert analitica["eventos_por_hora"] == 6.0
+    assert analitica["minutos_hasta_primer_evento"] == 4.5
+
+
+def test_analitica_sesion_sin_eventos(ruta_bd):
+    # Sin eventos: 0 por hora y sin primer evento; sin minutos: PERCLOS vacío
+    sesion_id = _sesion_fija(ruta_bd, fin="2026-11-21 15:10:00")
+    analitica = database.obtener_resumen(ruta_bd, sesion_id)["analitica"]
+    assert analitica == {"perclos": None, "eventos_por_hora": 0.0, "minutos_hasta_primer_evento": None}
+
+
+def test_analitica_sesion_de_menos_de_un_minuto(ruta_bd):
+    # 40 segundos: los eventos por hora quedan vacíos para no dar un número engañoso
+    sesion_id = _sesion_fija(ruta_bd, fin="2026-11-21 15:00:40")
+    _evento(ruta_bd, sesion_id, "2026-11-21 15:00:10")
+    analitica = database.obtener_resumen(ruta_bd, sesion_id)["analitica"]
+    assert analitica["eventos_por_hora"] is None
+    assert analitica["minutos_hasta_primer_evento"] == 0.2
+
+
+def test_analitica_minuto_sin_rostro_no_cuenta(ruta_bd):
+    # Un minuto con perclos None (sin rostro) no entra en el promedio
+    sesion_id = _sesion_fija(ruta_bd, fin="2026-11-21 15:02:00")
+    database.registrar_resumen_minuto(ruta_bd, sesion_id, {**_minuto(0), "perclos": 5.0})
+    database.registrar_resumen_minuto(ruta_bd, sesion_id, {**_minuto(1), "pct_rostro": 0.0, "perclos": None})
+    assert database.obtener_resumen(ruta_bd, sesion_id)["analitica"]["perclos"] == 5.0
+
+
+def test_analitica_sesion_en_curso_usa_la_hora_actual():
+    # Sesión sin fin: se mide hasta "ahora" (2 horas después), 4 eventos = 2 por hora
+    analitica = database.calcular_analitica(
+        "2026-11-21 15:00:00", None,
+        ["2026-11-21 15:30:00", "2026-11-21 16:00:00", "2026-11-21 16:10:00", "2026-11-21 16:50:00"],
+        [], ahora=datetime(2026, 11, 21, 17, 0, 0),
+    )
+    assert analitica["eventos_por_hora"] == 2.0
+    assert analitica["minutos_hasta_primer_evento"] == 30.0
