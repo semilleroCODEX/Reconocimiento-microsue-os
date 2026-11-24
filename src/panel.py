@@ -15,6 +15,9 @@ import streamlit as st
 # Pandas ordena los eventos en tabla
 import pandas as pd
 
+# Altair dibuja el gráfico con el eje fijo de 0 a 100
+import altair as alt
+
 # Textos y rutas compartidos del proyecto
 import config
 
@@ -239,7 +242,15 @@ else:
 
     # Porcentaje de cuadros con rostro por minuto
     col_g2.markdown("**% de cuadros con rostro por minuto**")
-    col_g2.line_chart(tabla_minutos[["% de cuadros con rostro"]])
+    col_g2.altair_chart(
+    alt.Chart(tabla_minutos.reset_index())
+    .mark_line(point=True)
+    .encode(
+        x=alt.X("Minuto:Q", title="Minuto"),
+        y=alt.Y("% de cuadros con rostro:Q", scale=alt.Scale(domain=[0, 100]), title="% de cuadros con rostro"),
+    ),
+    width="stretch",
+)
     
     # Notificaciones simuladas (RF-18 y RF-19)
 st.markdown("### Notificaciones simuladas")
