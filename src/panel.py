@@ -246,7 +246,7 @@ else:
     alt.Chart(tabla_minutos.reset_index())
     .mark_line(point=True)
     .encode(
-        x=alt.X("Minuto:Q", title="Minuto"),
+        x=alt.X("Minuto:O", title="Minuto"),
         y=alt.Y("% de cuadros con rostro:Q", scale=alt.Scale(domain=[0, 100]), title="% de cuadros con rostro"),
     ),
     width="stretch",
