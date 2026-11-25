@@ -34,6 +34,8 @@ import database
 from metricas import AcumuladorMinuto, VentanaCalidad
 # Detección del rostro y cálculo del EAR
 import vision
+# Ubicación simulada y punto seguro de la N2 (E3-09, #79)
+import ubicacion
 # Duración de los cierres oculares
 from timer import TemporizadorCierre
 
@@ -256,9 +258,12 @@ class RegistroSesion:
         eventos, notificaciones = database.obtener_historial_alertas(self.ruta_bd, self.sesion_id)
         nivel = alerts.evaluar_nivel(eventos, notificaciones, self.inicio_evento)
         if nivel == "N2":
-            # La llamada simulada se registra de inmediato
+            # La llamada simulada se registra de inmediato, con el punto seguro más cercano (E3-09, #79)
+            posicion = ubicacion.obtener_ubicacion()
+            punto = ubicacion.punto_seguro_cercano(posicion["latitud"], posicion["longitud"])
             database.registrar_notificacion(
-                self.ruta_bd, self.evento_id, "N2", "llamada_simulada", alerts.contenido_llamada(), "emitida"
+                self.ruta_bd, self.evento_id, "N2", "llamada_simulada", alerts.contenido_llamada(punto), "emitida",
+                ubicacion=posicion, punto_seguro=punto,
             )
         elif nivel == "N3":
             # El correo lleva la duración y el EAR mínimo finales: se registra al cerrar el evento

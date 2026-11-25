@@ -22,6 +22,8 @@ import config
 import database
 # Textos de la llamada y del correo simulados
 import alerts
+# Ubicación simulada y punto seguro de la N2 (E3-09, #79)
+import ubicacion
 
 # Los 4 eventos del ejemplo calculado de docs/05: hora, duración (s), EAR mínimo y alertas que generó
 EVENTOS_EJEMPLO = [
@@ -60,14 +62,14 @@ MINUTOS_EJEMPLO = [
 ]
 
 
-def contenido(nivel, fecha_hora, duracion, ear):
+def contenido(nivel, fecha_hora, duracion, ear, punto=None):
     """Devuelve el texto de cada notificación usando los textos de alerts.py."""
     # N1: alarma sonora del monitor
     if nivel == "N1":
         return "Alarma sonora en el monitor"
     # N2: llamada simulada con el mensaje de pausa
     if nivel == "N2":
-        return alerts.contenido_llamada()
+        return alerts.contenido_llamada(punto)
     # N3: correo simulado al supervisor con la plantilla de docs/05
     return alerts.contenido_correo(fecha_hora, ear, duracion)
 
@@ -122,8 +124,13 @@ def main():
         # Registra las alertas que generó ese evento, con su texto
         for nivel in niveles:
             tipo, estado = TIPOS[nivel]
-            texto = contenido(nivel, fecha_hora, duracion, ear)
-            database.registrar_notificacion(config.RUTA_BD, evento_id, nivel, tipo, texto, estado)
+            # Solo la N2 lleva la ubicación simulada y el punto seguro más cercano (E3-09, #79)
+            posicion = ubicacion.obtener_ubicacion() if nivel == "N2" else None
+            punto = (ubicacion.punto_seguro_cercano(posicion["latitud"], posicion["longitud"])
+                     if posicion else None)
+            texto = contenido(nivel, fecha_hora, duracion, ear, punto)
+            database.registrar_notificacion(config.RUTA_BD, evento_id, nivel, tipo, texto, estado,
+                                            ubicacion=posicion, punto_seguro=punto)
 
     # Cierra la sesión con su hora de fin fija, para calcular los eventos por hora (#85)
     database.cerrar_sesion(config.RUTA_BD, sesion_id, fin=FIN_DEMO)

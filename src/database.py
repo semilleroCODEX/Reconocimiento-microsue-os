@@ -114,6 +114,11 @@ def crear_tablas(ruta_bd):
         _agregar_columna(conexion, "resumen_minuto", "perclos", "REAL")
         # Columna nueva de la notificación (E2-11, #86): verificación del supervisor; vacía = pendiente
         _agregar_columna(conexion, "notificacion", "verificacion", "TEXT")
+        # Columnas nuevas de la notificación (E3-09, #79): ubicación y punto seguro de la N2
+        _agregar_columna(conexion, "notificacion", "fuente_ubicacion", "TEXT")
+        _agregar_columna(conexion, "notificacion", "latitud", "REAL")
+        _agregar_columna(conexion, "notificacion", "longitud", "REAL")
+        _agregar_columna(conexion, "notificacion", "punto_seguro", "TEXT")
 
 
 def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
@@ -200,15 +205,26 @@ def registrar_resumen_minuto(ruta_bd, sesion_id, minuto):
     return minuto_id
 
 
-def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado):
-    """Registra una notificación (alarma, llamada o correo simulado). Prueba: PT-14."""
+def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado, ubicacion=None, punto_seguro=None):
+    """Registra una notificación (alarma, llamada o correo simulado). Prueba: PT-14.
+
+    ubicacion y punto_seguro son opcionales (E3-09, #79), solo para la N2: los dict de
+    ubicacion.obtener_ubicacion y ubicacion.punto_seguro_cercano. Quien no los envía funciona igual.
+    """
+    # Datos de ubicación; quedan vacíos (None) si no llegan
+    fuente = ubicacion["fuente"] if ubicacion else None
+    latitud = ubicacion["latitud"] if ubicacion else None
+    longitud = ubicacion["longitud"] if ubicacion else None
+    # El punto seguro se guarda como texto: "Nombre (tipo, X.X km)" (docs/04, sección 5)
+    texto_punto = (f"{punto_seguro['nombre']} ({punto_seguro['tipo']}, {punto_seguro['distancia_km']} km)"
+                   if punto_seguro else None)
     # Abre la base de datos
     with _conectar(ruta_bd) as conexion:
         # Inserta la notificación con la fecha actual; CHECK de la tabla rechaza valores no permitidos
         cursor = conexion.execute(
-            "INSERT INTO notificacion (evento_id, fecha, nivel, tipo, contenido, estado) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (evento_id, _ahora(), nivel, tipo, contenido, estado),
+            "INSERT INTO notificacion (evento_id, fecha, nivel, tipo, contenido, estado, "
+            "fuente_ubicacion, latitud, longitud, punto_seguro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (evento_id, _ahora(), nivel, tipo, contenido, estado, fuente, latitud, longitud, texto_punto),
         )
         # Guarda el id que SQLite le asignó a la notificación nueva
         notificacion_id = cursor.lastrowid
@@ -284,7 +300,8 @@ def obtener_resumen(ruta_bd, sesion_id):
         ).fetchone()
         # Lee las notificaciones de la sesión, de la más antigua a la más reciente (para el panel, #14)
         filas_notificaciones = conexion.execute(
-            "SELECT n.id, n.fecha, n.nivel, n.tipo, n.contenido, n.estado, n.verificacion FROM notificacion n "
+            "SELECT n.id, n.fecha, n.nivel, n.tipo, n.contenido, n.estado, n.verificacion, "
+            "n.fuente_ubicacion, n.punto_seguro FROM notificacion n "
             "JOIN evento e ON n.evento_id = e.id WHERE e.sesion_id = ? ORDER BY n.fecha, n.id",
             (sesion_id,),
         ).fetchall()
@@ -292,8 +309,11 @@ def obtener_resumen(ruta_bd, sesion_id):
     # Arma la lista de notificaciones como diccionarios; id y verificacion son del Sprint 5 (E2-11, #86)
     notificaciones = [
         {"id": notificacion_id, "fecha": fecha, "nivel": nivel, "tipo": tipo, "contenido": contenido,
-         "estado": estado, "verificacion": verificacion}
-        for notificacion_id, fecha, nivel, tipo, contenido, estado, verificacion in filas_notificaciones
+         "estado": estado, "verificacion": verificacion,
+         # Ubicación de la N2 (E3-09, #79); vacíos en N1, N3 y notificaciones anteriores
+         "fuente_ubicacion": fuente_ubicacion, "punto_seguro": punto_seguro}
+        for (notificacion_id, fecha, nivel, tipo, contenido, estado, verificacion,
+             fuente_ubicacion, punto_seguro) in filas_notificaciones
     ]
 
     # Arma la lista de minutos como diccionarios, con los nombres de las columnas (E2-08 y E2-10)
