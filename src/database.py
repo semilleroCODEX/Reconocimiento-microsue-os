@@ -112,6 +112,8 @@ def crear_tablas(ruta_bd):
         _agregar_columna(conexion, "sesion", "umbral_parpadeo", "REAL")
         # Columna nueva del minuto (E2-10, #85): PERCLOS; vacía en bases creadas antes del Sprint 5
         _agregar_columna(conexion, "resumen_minuto", "perclos", "REAL")
+        # Columna nueva de la notificación (E2-11, #86): verificación del supervisor; vacía = pendiente
+        _agregar_columna(conexion, "notificacion", "verificacion", "TEXT")
 
 
 def crear_sesion(ruta_bd, alias_conductor, alias_vehiculo, umbral_ear, umbral_segundos, fuente,
@@ -214,6 +216,32 @@ def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado):
     return notificacion_id
 
 
+# Valores permitidos para la verificación de una N3 (E2-11, docs/04 sección 5)
+VERIFICACIONES = ("confirmada", "falsa_alarma")
+
+
+def registrar_verificacion(ruta_bd, notificacion_id, verificacion):
+    """Guarda la revisión del supervisor en una notificación N3 (E2-11, #86).
+
+    verificacion debe ser "confirmada" o "falsa_alarma". Lanza ValueError si el valor no es válido,
+    si la notificación no existe o si no es N3. Se puede corregir: una segunda llamada reemplaza la primera.
+    """
+    # Revisa el valor antes de abrir la base de datos
+    if verificacion not in VERIFICACIONES:
+        raise ValueError(f"Verificación no válida: {verificacion!r}. Use 'confirmada' o 'falsa_alarma'.")
+    # Abre la base de datos
+    with _conectar(ruta_bd) as conexion:
+        # Busca el nivel de la notificación
+        fila = conexion.execute("SELECT nivel FROM notificacion WHERE id = ?", (notificacion_id,)).fetchone()
+        if fila is None:
+            raise ValueError(f"No existe la notificación {notificacion_id}.")
+        # Solo el correo al supervisor (N3) se verifica
+        if fila[0] != "N3":
+            raise ValueError(f"Solo se verifican notificaciones N3; la {notificacion_id} es {fila[0]}.")
+        # Guarda la verificación
+        conexion.execute("UPDATE notificacion SET verificacion = ? WHERE id = ?", (verificacion, notificacion_id))
+
+
 def obtener_ultima_sesion(ruta_bd):
     """Devuelve el id de la sesión más reciente, o None si no hay sesiones. Uso: panel."""
     # Abre la base de datos
@@ -256,15 +284,16 @@ def obtener_resumen(ruta_bd, sesion_id):
         ).fetchone()
         # Lee las notificaciones de la sesión, de la más antigua a la más reciente (para el panel, #14)
         filas_notificaciones = conexion.execute(
-            "SELECT n.fecha, n.nivel, n.tipo, n.contenido, n.estado FROM notificacion n "
+            "SELECT n.id, n.fecha, n.nivel, n.tipo, n.contenido, n.estado, n.verificacion FROM notificacion n "
             "JOIN evento e ON n.evento_id = e.id WHERE e.sesion_id = ? ORDER BY n.fecha, n.id",
             (sesion_id,),
         ).fetchall()
 
-    # Arma la lista de notificaciones como diccionarios
+    # Arma la lista de notificaciones como diccionarios; id y verificacion son del Sprint 5 (E2-11, #86)
     notificaciones = [
-        {"fecha": fecha, "nivel": nivel, "tipo": tipo, "contenido": contenido, "estado": estado}
-        for fecha, nivel, tipo, contenido, estado in filas_notificaciones
+        {"id": notificacion_id, "fecha": fecha, "nivel": nivel, "tipo": tipo, "contenido": contenido,
+         "estado": estado, "verificacion": verificacion}
+        for notificacion_id, fecha, nivel, tipo, contenido, estado, verificacion in filas_notificaciones
     ]
 
     # Arma la lista de minutos como diccionarios, con los nombres de las columnas (E2-08 y E2-10)
