@@ -402,3 +402,63 @@ def test_analitica_sesion_en_curso_usa_la_hora_actual():
     )
     assert analitica["eventos_por_hora"] == 2.0
     assert analitica["minutos_hasta_primer_evento"] == 30.0
+
+
+# ------------------------------------------------------------------
+# Sprint 5, issue #86: verificación de cada N3 (E2-11)
+# ------------------------------------------------------------------
+
+def _notificaciones_n2_y_n3(ruta):
+    # Sesión con un evento que generó una N2 y una N3; devuelve sus ids
+    sesion_id = _sesion_fija(ruta)
+    evento_id = database.registrar_evento(ruta, sesion_id, "2026-11-21 15:05:00")
+    database.cerrar_evento(ruta, evento_id, 2.5, 0.15)
+    id_n2 = database.registrar_notificacion(ruta, evento_id, "N2", "llamada_simulada", "Llamada", "emitida")
+    id_n3 = database.registrar_notificacion(ruta, evento_id, "N3", "correo_simulado", "Correo",
+                                            "pendiente_verificacion")
+    return sesion_id, id_n2, id_n3
+
+
+def _n3_del_resumen(ruta, sesion_id):
+    # Busca la N3 dentro de resumen["notificaciones"]
+    return [n for n in database.obtener_resumen(ruta, sesion_id)["notificaciones"] if n["nivel"] == "N3"][0]
+
+
+def test_n3_empieza_pendiente_y_trae_su_id(ruta_bd):
+    # Sin verificar, la columna está vacía (pendiente) y el panel recibe el id para los botones
+    sesion_id, _, id_n3 = _notificaciones_n2_y_n3(ruta_bd)
+    n3 = _n3_del_resumen(ruta_bd, sesion_id)
+    assert n3["id"] == id_n3
+    assert n3["verificacion"] is None
+
+
+def test_registrar_verificacion_confirmada_y_corregir(ruta_bd):
+    sesion_id, _, id_n3 = _notificaciones_n2_y_n3(ruta_bd)
+    database.registrar_verificacion(ruta_bd, id_n3, "confirmada")
+    assert _n3_del_resumen(ruta_bd, sesion_id)["verificacion"] == "confirmada"
+    # El supervisor puede corregir su respuesta
+    database.registrar_verificacion(ruta_bd, id_n3, "falsa_alarma")
+    assert _n3_del_resumen(ruta_bd, sesion_id)["verificacion"] == "falsa_alarma"
+
+
+def test_verificacion_rechaza_valores_no_permitidos(ruta_bd):
+    sesion_id, _, id_n3 = _notificaciones_n2_y_n3(ruta_bd)
+    for valor in ("Confirmada", "pendiente", "", None):
+        with pytest.raises(ValueError):
+            database.registrar_verificacion(ruta_bd, id_n3, valor)
+    # Nada quedó guardado
+    assert _n3_del_resumen(ruta_bd, sesion_id)["verificacion"] is None
+
+
+def test_verificacion_solo_para_n3(ruta_bd):
+    # Una N2 no se verifica, y una notificación que no existe tampoco
+    _, id_n2, _ = _notificaciones_n2_y_n3(ruta_bd)
+    with pytest.raises(ValueError):
+        database.registrar_verificacion(ruta_bd, id_n2, "confirmada")
+    with pytest.raises(ValueError):
+        database.registrar_verificacion(ruta_bd, 999, "confirmada")
+
+
+def test_base_vieja_recibe_la_columna_verificacion(ruta_bd):
+    database.crear_tablas(ruta_bd)
+    assert _columnas(ruta_bd, "notificacion").count("verificacion") == 1
