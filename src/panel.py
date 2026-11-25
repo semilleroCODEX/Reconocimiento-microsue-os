@@ -291,11 +291,7 @@ for llamada in llamadas:
         st.markdown("#### 📞 Llamada simulada (N2)")
         st.caption(f"{llamada['fecha']} · Estado: {ESTADOS.get(llamada['estado'], llamada['estado'])}")
         st.write(llamada["contenido"])
-                # Punto seguro y fuente de la ubicación (E3-09); vacíos si la N2 no los guardó
-                # Fuente de la ubicación (E3-09); vacía si la N2 no la guardó
-        if llamada.get("fuente_ubicacion"):
-            fuente = "simulada" if llamada["fuente_ubicacion"] == "simulada" else "real"
-            st.caption(f"Fuente de la ubicación: {fuente}")
+        # Fuente de la ubicación (E3-09); vacía si la N2 no la guardó
         if llamada.get("fuente_ubicacion"):
             fuente = "simulada" if llamada["fuente_ubicacion"] == "simulada" else "real"
             st.caption(f"Fuente de la ubicación: {fuente}")
