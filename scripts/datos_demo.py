@@ -1,4 +1,4 @@
-"""Inserta una sesión de ejemplo con los 4 eventos de docs/05, sección 4.
+"""Inserta una sesión de ejemplo con los 4 eventos de docs/05, sección 4, y 7 minutos de resumen.
 
 Responsable: Lorena Castro (frente B).
 Uso: python scripts/datos_demo.py
@@ -41,6 +41,19 @@ TIPOS = {
 # Fecha fija para los eventos de ejemplo
 FECHA_DEMO = "2026-10-26"
 
+# Resumen de 7 minutos de ejemplo (E2-08, #77): hora de inicio, cuadros, % rostro, brillo,
+# parpadeo promedio y EAR promedio. El minuto 4 tiene poca luz para probar el indicador de calidad (E2-09).
+# El minuto 6 está incompleto, como pasa al cerrar el monitor.
+MINUTOS_EJEMPLO = [
+    ("10:00:00", 1740, 97.5, 112.4, 0.210, 0.268),
+    ("10:01:00", 1735, 96.8, 110.9, 0.195, 0.271),
+    ("10:02:00", 1742, 98.1, 108.3, 0.188, 0.274),
+    ("10:03:00", 1738, 95.4, 104.7, 0.246, 0.259),
+    ("10:04:00", 1104, 71.2, 38.6, 0.302, 0.233),
+    ("10:05:00", 1731, 94.9, 101.2, 0.263, 0.251),
+    ("10:06:00", 870, 96.3, 99.8, 0.201, 0.270),
+]
+
 
 def contenido(nivel, fecha_hora, duracion, ear):
     """Devuelve el texto de cada notificación usando los textos de alerts.py."""
@@ -54,6 +67,23 @@ def contenido(nivel, fecha_hora, duracion, ear):
     return alerts.contenido_correo(fecha_hora, ear, duracion)
 
 
+def minuto_ejemplo(numero, hora, cuadros, pct_rostro, brillo, parpadeo, ear):
+    """Arma el dict de un minuto con los mismos campos de resumen_minuto (docs/04, sección 2)."""
+    # El minuto es confiable si cumple los dos umbrales de calidad de config.py (E2-09)
+    confiable = pct_rostro >= config.UMBRAL_CALIDAD_ROSTRO and brillo >= config.UMBRAL_CALIDAD_BRILLO
+    return {
+        "numero": numero,
+        "inicio": f"{FECHA_DEMO}T{hora}",
+        "cuadros": cuadros,
+        "pct_rostro": pct_rostro,
+        "brillo_promedio": brillo,
+        "parpadeo_promedio": parpadeo,
+        "ear_promedio": ear,
+        # SQLite guarda 1 o 0
+        "confiable": 1 if confiable else 0,
+    }
+
+
 def main():
     # Crea las tablas si todavía no existen
     database.crear_tablas(config.RUTA_BD)
@@ -65,7 +95,13 @@ def main():
         config.UMBRAL_EAR,
         config.UMBRAL_SEGUNDOS,
         "datos_demo",
+        # Señal y umbral vigentes, para que el panel los lea de la sesión (E2-08, #77)
+        senal_cierre=config.SENAL_CIERRE,
+        umbral_parpadeo=config.UMBRAL_PARPADEO,
     )
+    # Guarda los 7 minutos de ejemplo; enumerate da el número de cada minuto: 0, 1, 2…
+    for numero, datos in enumerate(MINUTOS_EJEMPLO):
+        database.registrar_resumen_minuto(config.RUTA_BD, sesion_id, minuto_ejemplo(numero, *datos))
     # Recorre los eventos del ejemplo
     for hora, duracion, ear, niveles in EVENTOS_EJEMPLO:
         # Fecha y hora completas del evento
@@ -87,6 +123,10 @@ def main():
           f"Máximo: {resumen['duracion_maxima']} s | EAR mínimo: {resumen['ear_minimo']} | "
           f"Nivel más alto: {resumen['nivel_maximo']}")
     print(f"Notificaciones guardadas: {len(resumen['notificaciones'])}")
+    # Cuenta los minutos que no cumplen la calidad
+    no_confiables = sum(1 for minuto in resumen["por_minuto"] if not minuto["confiable"])
+    print(f"Señal: {resumen['senal_cierre']} | Umbral: {resumen['umbral_parpadeo']} | "
+          f"Minutos: {len(resumen['por_minuto'])} ({no_confiables} no confiable)")
 
 
 # Solo se ejecuta cuando el archivo se corre directamente
