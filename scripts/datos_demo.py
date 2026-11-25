@@ -22,6 +22,8 @@ import config
 import database
 # Textos de la llamada y del correo simulados
 import alerts
+# Ubicación simulada y punto seguro de la N2 (E3-09, #79)
+import ubicacion
 
 # Los 4 eventos del ejemplo calculado de docs/05: hora, duración (s), EAR mínimo y alertas que generó
 EVENTOS_EJEMPLO = [
@@ -41,33 +43,38 @@ TIPOS = {
 # Fecha fija para los eventos de ejemplo
 FECHA_DEMO = "2026-10-26"
 
+# Inicio y fin de la sesión de ejemplo, para que la analítica (#85) dé valores coherentes con los eventos
+INICIO_DEMO = f"{FECHA_DEMO} 10:00:00"
+FIN_DEMO = f"{FECHA_DEMO} 10:06:30"
+
 # Resumen de 7 minutos de ejemplo (E2-08, #77): hora de inicio, cuadros, % rostro, brillo,
-# parpadeo promedio y EAR promedio. El minuto 4 tiene poca luz para probar el indicador de calidad (E2-09).
-# El minuto 6 está incompleto, como pasa al cerrar el monitor.
+# parpadeo promedio, EAR promedio y PERCLOS (E2-10, #85). El minuto 4 tiene poca luz para probar
+# el indicador de calidad (E2-09). El minuto 6 está incompleto, como pasa al cerrar el monitor.
+# Los minutos con un evento (0, 1, 3 y 5) tienen un PERCLOS más alto.
 MINUTOS_EJEMPLO = [
-    ("10:00:00", 1740, 97.5, 112.4, 0.210, 0.268),
-    ("10:01:00", 1735, 96.8, 110.9, 0.195, 0.271),
-    ("10:02:00", 1742, 98.1, 108.3, 0.188, 0.274),
-    ("10:03:00", 1738, 95.4, 104.7, 0.246, 0.259),
-    ("10:04:00", 1104, 71.2, 38.6, 0.302, 0.233),
-    ("10:05:00", 1731, 94.9, 101.2, 0.263, 0.251),
-    ("10:06:00", 870, 96.3, 99.8, 0.201, 0.270),
+    ("10:00:00", 1740, 97.5, 112.4, 0.210, 0.268, 6.2),
+    ("10:01:00", 1735, 96.8, 110.9, 0.195, 0.271, 5.4),
+    ("10:02:00", 1742, 98.1, 108.3, 0.188, 0.274, 1.9),
+    ("10:03:00", 1738, 95.4, 104.7, 0.246, 0.259, 7.3),
+    ("10:04:00", 1104, 71.2, 38.6, 0.302, 0.233, 3.6),
+    ("10:05:00", 1731, 94.9, 101.2, 0.263, 0.251, 6.0),
+    ("10:06:00", 870, 96.3, 99.8, 0.201, 0.270, 2.1),
 ]
 
 
-def contenido(nivel, fecha_hora, duracion, ear):
+def contenido(nivel, fecha_hora, duracion, ear, punto=None):
     """Devuelve el texto de cada notificación usando los textos de alerts.py."""
     # N1: alarma sonora del monitor
     if nivel == "N1":
         return "Alarma sonora en el monitor"
     # N2: llamada simulada con el mensaje de pausa
     if nivel == "N2":
-        return alerts.contenido_llamada()
+        return alerts.contenido_llamada(punto)
     # N3: correo simulado al supervisor con la plantilla de docs/05
     return alerts.contenido_correo(fecha_hora, ear, duracion)
 
 
-def minuto_ejemplo(numero, hora, cuadros, pct_rostro, brillo, parpadeo, ear):
+def minuto_ejemplo(numero, hora, cuadros, pct_rostro, brillo, parpadeo, ear, perclos):
     """Arma el dict de un minuto con los mismos campos de resumen_minuto (docs/04, sección 2)."""
     # El minuto es confiable si cumple los dos umbrales de calidad de config.py (E2-09)
     confiable = pct_rostro >= config.UMBRAL_CALIDAD_ROSTRO and brillo >= config.UMBRAL_CALIDAD_BRILLO
@@ -81,6 +88,8 @@ def minuto_ejemplo(numero, hora, cuadros, pct_rostro, brillo, parpadeo, ear):
         "ear_promedio": ear,
         # SQLite guarda 1 o 0
         "confiable": 1 if confiable else 0,
+        # % de los cuadros con rostro con el ojo cerrado (E2-10, #85)
+        "perclos": perclos,
     }
 
 
@@ -98,6 +107,8 @@ def main():
         # Señal y umbral vigentes, para que el panel los lea de la sesión (E2-08, #77)
         senal_cierre=config.SENAL_CIERRE,
         umbral_parpadeo=config.UMBRAL_PARPADEO,
+        # Inicio fijo, el mismo día de los eventos (#85)
+        inicio=INICIO_DEMO,
     )
     # Guarda los 7 minutos de ejemplo; enumerate da el número de cada minuto: 0, 1, 2…
     for numero, datos in enumerate(MINUTOS_EJEMPLO):
@@ -113,8 +124,16 @@ def main():
         # Registra las alertas que generó ese evento, con su texto
         for nivel in niveles:
             tipo, estado = TIPOS[nivel]
-            texto = contenido(nivel, fecha_hora, duracion, ear)
-            database.registrar_notificacion(config.RUTA_BD, evento_id, nivel, tipo, texto, estado)
+            # Solo la N2 lleva la ubicación simulada y el punto seguro más cercano (E3-09, #79)
+            posicion = ubicacion.obtener_ubicacion() if nivel == "N2" else None
+            punto = (ubicacion.punto_seguro_cercano(posicion["latitud"], posicion["longitud"])
+                     if posicion else None)
+            texto = contenido(nivel, fecha_hora, duracion, ear, punto)
+            database.registrar_notificacion(config.RUTA_BD, evento_id, nivel, tipo, texto, estado,
+                                            ubicacion=posicion, punto_seguro=punto)
+
+    # Cierra la sesión con su hora de fin fija, para calcular los eventos por hora (#85)
+    database.cerrar_sesion(config.RUTA_BD, sesion_id, fin=FIN_DEMO)
 
     # Muestra el resumen para comprobar que coincide con docs/05
     resumen = database.obtener_resumen(config.RUTA_BD, sesion_id)
@@ -127,6 +146,9 @@ def main():
     no_confiables = sum(1 for minuto in resumen["por_minuto"] if not minuto["confiable"])
     print(f"Señal: {resumen['senal_cierre']} | Umbral: {resumen['umbral_parpadeo']} | "
           f"Minutos: {len(resumen['por_minuto'])} ({no_confiables} no confiable)")
+    analitica = resumen["analitica"]
+    print(f"PERCLOS: {analitica['perclos']} % | Eventos por hora: {analitica['eventos_por_hora']} | "
+          f"Minutos hasta el primer evento: {analitica['minutos_hasta_primer_evento']}")
 
 
 # Solo se ejecuta cuando el archivo se corre directamente

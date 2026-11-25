@@ -23,6 +23,12 @@ RUTA_ALARMA = RAIZ / "assets" / "alarma.wav"
 # Modelo de MediaPipe para detectar los puntos del rostro (D-2)
 RUTA_MODELO_FACIAL = RAIZ / "assets" / "face_landmarker.task"
 
+# Puntos seguros para descansar (estaciones, peajes y áreas de descanso) de OpenStreetMap (E3-09, #79)
+RUTA_PUNTOS_SEGUROS = RAIZ / "assets" / "puntos_seguros.csv"
+
+# Ubicación simulada por defecto: vía Bogotá–Tunja a la altura de Chocontá (latitud, longitud; D-20)
+UBICACION_SIMULADA = (5.146, -73.683)
+
 # ------------------------------------------------------------------
 # Detección (RN-01, RN-02)
 # ------------------------------------------------------------------
