@@ -63,10 +63,26 @@ def evaluar_nivel(eventos, notificaciones, ahora):
     # Si no se cumple ninguna regla, no hay escalamiento
     return None
 
-def contenido_llamada():
-    """Devuelve el mensaje de la llamada simulada (N2). Usa config.MENSAJE_PAUSA (docs/05, sección 3)."""
+# Cómo se nombra cada tipo de punto seguro en el mensaje de la llamada (E3-09)
+NOMBRES_TIPO = {
+    "estacion": "estación de servicio",
+    "peaje": "peaje",
+    "area_descanso": "área de descanso",
+}
+
+
+def contenido_llamada(punto_seguro=None):
+    """Devuelve el mensaje de la llamada simulada (N2). Usa config.MENSAJE_PAUSA (docs/05, sección 3).
+
+    punto_seguro es opcional (E3-09, #79): dict de ubicacion.punto_seguro_cercano. Si llega, el mensaje
+    agrega el punto seguro más cercano; si es None, la llamada queda igual que antes.
+    """
     # El texto vive en config.py para que el panel y las alertas usen exactamente el mismo
-    return config.MENSAJE_PAUSA
+    if punto_seguro is None:
+        return config.MENSAJE_PAUSA
+    tipo = NOMBRES_TIPO.get(punto_seguro["tipo"], punto_seguro["tipo"])
+    return (f"{config.MENSAJE_PAUSA} El punto seguro más cercano es {punto_seguro['nombre']} "
+            f"({tipo}, a {punto_seguro['distancia_km']} km).")
 
 
 def contenido_correo(fecha_hora, ear_minimo, duracion_s):
