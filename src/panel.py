@@ -163,6 +163,22 @@ else:
     # EAR más bajo de toda la sesión
     col4.metric("EAR mínimo", f"{resumen['ear_minimo']:.3f}")
 
+        # Analítica de la sesión (Sprint 5: E2-10); la calcula database.obtener_resumen
+    analitica = resumen.get("analitica") or {}
+    col5, col6, col7 = st.columns(3)
+
+    # PERCLOS: % de los cuadros con rostro en que el ojo estaba cerrado
+    perclos = analitica.get("perclos")
+    col5.metric("PERCLOS", f"{perclos:.1f} %" if perclos is not None else "Sin datos")
+
+    # Eventos por hora de sesión (vacío si la sesión dura menos de 1 minuto)
+    eventos_hora = analitica.get("eventos_por_hora")
+    col6.metric("Eventos por hora", f"{eventos_hora:.1f}" if eventos_hora is not None else "Sin datos")
+
+    # Minutos desde el inicio hasta el primer evento
+    primer_evento = analitica.get("minutos_hasta_primer_evento")
+    col7.metric("Minutos hasta el primer evento", f"{primer_evento:.1f}" if primer_evento is not None else "Sin datos")
+    
     # Historial de eventos (RF-17), ya ordenado por hora desde la base de datos
     st.markdown("### Historial de eventos")
 
