@@ -163,6 +163,22 @@ else:
     # EAR más bajo de toda la sesión
     col4.metric("EAR mínimo", f"{resumen['ear_minimo']:.3f}")
 
+        # Analítica de la sesión (Sprint 5: E2-10); la calcula database.obtener_resumen
+    analitica = resumen.get("analitica") or {}
+    col5, col6, col7 = st.columns(3)
+
+    # PERCLOS: % de los cuadros con rostro en que el ojo estaba cerrado
+    perclos = analitica.get("perclos")
+    col5.metric("PERCLOS", f"{perclos:.1f} %" if perclos is not None else "Sin datos")
+
+    # Eventos por hora de sesión (vacío si la sesión dura menos de 1 minuto)
+    eventos_hora = analitica.get("eventos_por_hora")
+    col6.metric("Eventos por hora", f"{eventos_hora:.1f}" if eventos_hora is not None else "Sin datos")
+
+    # Minutos desde el inicio hasta el primer evento
+    primer_evento = analitica.get("minutos_hasta_primer_evento")
+    col7.metric("Minutos hasta el primer evento", f"{primer_evento:.1f}" if primer_evento is not None else "Sin datos")
+    
     # Historial de eventos (RF-17), ya ordenado por hora desde la base de datos
     st.markdown("### Historial de eventos")
 
@@ -275,6 +291,10 @@ for llamada in llamadas:
         st.markdown("#### 📞 Llamada simulada (N2)")
         st.caption(f"{llamada['fecha']} · Estado: {ESTADOS.get(llamada['estado'], llamada['estado'])}")
         st.write(llamada["contenido"])
+        # Fuente de la ubicación (E3-09); vacía si la N2 no la guardó
+        if llamada.get("fuente_ubicacion"):
+            fuente = "simulada" if llamada["fuente_ubicacion"] == "simulada" else "real"
+            st.caption(f"Fuente de la ubicación: {fuente}")
         st.caption("Simulación en pantalla: no se realizó ninguna llamada real.")
 
 # Vista previa del correo al supervisor (N3)
@@ -283,3 +303,21 @@ for correo in correos:
         st.markdown("#### ✉️ Vista previa del correo al supervisor (N3)")
         st.caption(f"{correo['fecha']} · Estado: {ESTADOS.get(correo['estado'], correo['estado'])}")
         st.text(correo["contenido"])
+                # Verificación del supervisor (Sprint 5: E2-11); vacía significa pendiente
+        verificacion = correo.get("verificacion")
+        if verificacion == "confirmada":
+            st.success("Verificación: confirmada")
+        elif verificacion == "falsa_alarma":
+            st.info("Verificación: falsa alarma")
+        else:
+            st.warning("Verificación: pendiente")
+
+        # Dos botones; la clave lleva el id para que no se confundan entre correos
+        col_ok, col_falsa = st.columns(2)
+        if col_ok.button("Confirmar", key=f"confirmar_{correo['id']}"):
+            database.registrar_verificacion(config.RUTA_BD, correo["id"], "confirmada")
+            # Vuelve a dibujar el panel para mostrar el estado nuevo
+            st.rerun()
+        if col_falsa.button("Falsa alarma", key=f"falsa_{correo['id']}"):
+            database.registrar_verificacion(config.RUTA_BD, correo["id"], "falsa_alarma")
+            st.rerun()
