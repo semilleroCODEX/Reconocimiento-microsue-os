@@ -28,11 +28,12 @@ Este guion presenta el funcionamiento actual de SOMNUS AI, incluyendo la integra
 
 1. Señalar el **aviso de prototipo**, visible sin hacer scroll.
 2. **Estado de la sesión:** en curso, hora de inicio y nivel más alto (N3 con los datos de demostración).
-3. **Indicadores:** 4 eventos, 2.53 s de promedio, 3.05 s de máximo y EAR mínimo 0.128. Explicar que los indicadores se calculan a partir de los registros almacenados en la base de datos.
+3. **Indicadores:** 4 eventos, 2.53 s de promedio, 3.05 s de máximo y EAR mínimo 0.128. En la segunda fila, el PERCLOS (4.9 %: porcentaje de cuadros con rostro en que el ojo estaba cerrado), los eventos por hora y los minutos hasta el primer evento. Explicar que todo se calcula a partir de los registros almacenados en la base de datos.
 4. **Historial:** mostrar la tabla de eventos ordenada por hora.
-5. **Notificaciones simuladas:** mostrar la tarjeta de llamada (N2, se activa con 3 eventos en 5 minutos) y la vista previa del correo al supervisor (N3, un evento nuevo dentro de los 5 minutos siguientes). Aclarar que son simulaciones: no sale ninguna llamada ni correo real.
-6. **Barra lateral:** la detección vigente (señal de parpadeo, umbral 0.64 y duración mínima de 2 s).
-7. **Actualización de los datos de demostración:** ejecutar `python scripts/datos_demo.py` en otra terminal y pulsar **Actualizar**. Mostrar que la información de la sesión se actualiza. Aclarar que son datos de demostración y no eventos generados en vivo durante esa ejecución.
+5. **Calidad de la señal por minuto:** el indicador dice si el último minuto fue confiable y cuántos minutos no lo fueron. Mostrar los gráficos del parpadeo promedio frente al umbral, del % de cuadros con rostro y del PERCLOS por minuto. Si la señal no es confiable (poca luz o gafas, PA-09), el panel avisa que el sistema puede no detectar los cierres.
+6. **Notificaciones simuladas:** mostrar la tarjeta de llamada (N2, se activa con 3 eventos en 5 minutos), que incluye el punto seguro más cercano y la fuente de la ubicación (simulada), y la vista previa del correo al supervisor (N3, un evento nuevo dentro de los 5 minutos siguientes). En la N3, pulsar **Confirmar** o **Falsa alarma**: el estado queda guardado y se mantiene al actualizar. Aclarar que son simulaciones: no sale ninguna llamada ni correo real.
+7. **Barra lateral:** "Detección de la sesión", con la señal y el umbral que usó esa sesión (parpadeo, 0.64) y la duración mínima de 2 s.
+8. **Actualización de los datos de demostración:** ejecutar `python scripts/datos_demo.py` en otra terminal y pulsar **Actualizar**. Mostrar que la información de la sesión se actualiza. Aclarar que son datos de demostración y no eventos generados en vivo durante esa ejecución.
 
 ## Plan B si el monitor no funciona en la demo
 
