@@ -303,3 +303,21 @@ for correo in correos:
         st.markdown("#### ✉️ Vista previa del correo al supervisor (N3)")
         st.caption(f"{correo['fecha']} · Estado: {ESTADOS.get(correo['estado'], correo['estado'])}")
         st.text(correo["contenido"])
+                # Verificación del supervisor (Sprint 5: E2-11); vacía significa pendiente
+        verificacion = correo.get("verificacion")
+        if verificacion == "confirmada":
+            st.success("Verificación: confirmada")
+        elif verificacion == "falsa_alarma":
+            st.info("Verificación: falsa alarma")
+        else:
+            st.warning("Verificación: pendiente")
+
+        # Dos botones; la clave lleva el id para que no se confundan entre correos
+        col_ok, col_falsa = st.columns(2)
+        if col_ok.button("Confirmar", key=f"confirmar_{correo['id']}"):
+            database.registrar_verificacion(config.RUTA_BD, correo["id"], "confirmada")
+            # Vuelve a dibujar el panel para mostrar el estado nuevo
+            st.rerun()
+        if col_falsa.button("Falsa alarma", key=f"falsa_{correo['id']}"):
+            database.registrar_verificacion(config.RUTA_BD, correo["id"], "falsa_alarma")
+            st.rerun()
