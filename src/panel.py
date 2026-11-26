@@ -268,6 +268,21 @@ else:
     width="stretch",
 )
     
+    # PERCLOS por minuto (Sprint 5: E2-10); los minutos sin rostro vienen como None y no se dibujan
+    st.markdown("**PERCLOS por minuto (% de cuadros con rostro y ojo cerrado)**")
+    if "perclos" in tabla_minutos.columns and tabla_minutos["perclos"].notna().any():
+        st.altair_chart(
+            alt.Chart(tabla_minutos.reset_index().dropna(subset=["perclos"]))
+            .mark_line(point=True)
+            .encode(
+                x=alt.X("Minuto:O", title="Minuto"),
+                y=alt.Y("perclos:Q", title="PERCLOS (%)"),
+            ),
+            width="stretch",
+        )
+    else:
+        st.info("Esta sesión no tiene PERCLOS por minuto todavía.")    
+        
     # Notificaciones simuladas (RF-18 y RF-19)
 st.markdown("### Notificaciones simuladas")
 
