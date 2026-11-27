@@ -162,3 +162,54 @@ class VentanaCalidad:
         brillo_promedio = sum(b for _, _, b in self._cuadros) / total
         # Aplica la misma regla que el resumen por minuto (evaluar_calidad)
         return evaluar_calidad(pct_rostro, brillo_promedio)
+
+
+class VentanaFatiga:
+    """Índice de fatiga en vivo: PERCLOS de los últimos segundos, con su nivel (D-22, detección preventiva).
+
+    Solo se muestra en la ventana del monitor; no cambia las alertas N1 a N3 ni se guarda en la base.
+    """
+
+    def __init__(self, segundos_ventana=None, minimo_segundos=None):
+        # Duración de la ventana y segundos mínimos con datos; por defecto los de config.py
+        self.segundos_ventana = segundos_ventana or config.VENTANA_FATIGA_S
+        self.minimo_segundos = minimo_segundos if minimo_segundos is not None else config.MINIMO_FATIGA_S
+        # Cuadros recientes como tuplas (segundos, hubo_rostro, ojo_cerrado), del más viejo al más nuevo
+        self._cuadros = deque()
+        # Segundos del primer cuadro, para saber cuánto tiempo se lleva midiendo
+        self._inicio = None
+
+    def agregar(self, analisis, cerrado, segundos):
+        """Suma un cuadro y devuelve dict con perclos (% o None), nivel y segundos medidos.
+
+        nivel: "midiendo" (pocos datos), "sin_rostro", "normal", "atencion" o "fatiga".
+        """
+        # Marca el inicio con el primer cuadro
+        if self._inicio is None:
+            self._inicio = segundos
+        # Guarda el cuadro nuevo; solo cuenta como cerrado si hubo rostro
+        rostro = bool(analisis.get("rostro"))
+        self._cuadros.append((segundos, rostro, rostro and bool(cerrado)))
+        # Saca los cuadros más viejos que la ventana
+        while self._cuadros and self._cuadros[0][0] <= segundos - self.segundos_ventana:
+            self._cuadros.popleft()
+        # Segundos medidos (como máximo, la ventana completa)
+        medidos = min(segundos - self._inicio, self.segundos_ventana)
+        # Cuadros con rostro y, de esos, con el ojo cerrado
+        con_rostro = sum(1 for _, r, _ in self._cuadros if r)
+        cerrados = sum(1 for _, _, c in self._cuadros if c)
+        # Todavía no hay datos suficientes
+        if medidos < self.minimo_segundos:
+            return {"perclos": None, "nivel": "midiendo", "segundos": medidos}
+        # Sin rostro en la ventana no hay ojos que medir
+        if con_rostro == 0:
+            return {"perclos": None, "nivel": "sin_rostro", "segundos": medidos}
+        # PERCLOS con 1 decimal y su nivel en el semáforo
+        perclos = round(100 * cerrados / con_rostro, 1)
+        if perclos >= config.FATIGA_ALTA:
+            nivel = "fatiga"
+        elif perclos >= config.FATIGA_ATENCION:
+            nivel = "atencion"
+        else:
+            nivel = "normal"
+        return {"perclos": perclos, "nivel": nivel, "segundos": medidos}

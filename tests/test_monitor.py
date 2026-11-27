@@ -181,3 +181,19 @@ def test_el_monitor_pasa_el_ojo_cerrado_al_minuto(tmp_path):
         registro.agregar_cuadro(cuadro, 100.0, s, cerrado=s < 15)
     # El primer cuadro del minuto 1 entrega el minuto 0: 15 de 60 = 25.0 %
     assert registro.agregar_cuadro(cuadro, 100.0, 60)["perclos"] == 25.0
+
+
+# Prueba: la tarjeta de fatiga se dibuja en cualquier nivel sin fallar (D-22)
+def test_dibujar_con_la_tarjeta_de_fatiga():
+    # numpy crea el cuadro de prueba y monitor trae la función de dibujo
+    import numpy as np
+    import monitor
+    # Cuadro negro de 640 x 480, como uno de la cámara
+    cuadro = np.zeros((480, 640, 3), dtype=np.uint8)
+    analisis = {"rostro": True, "ear": 0.30, "parpadeo": 0.10, "puntos_ojos": []}
+    for fatiga in ({"perclos": None, "nivel": "midiendo", "segundos": 5},
+                   {"perclos": 3.2, "nivel": "normal", "segundos": 60},
+                   {"perclos": 18.4, "nivel": "fatiga", "segundos": 60}):
+        monitor.dibujar(cuadro, analisis, "Ojos abiertos", monitor.VERDE, 30.0, fatiga=fatiga)
+    # La tarjeta pintó algo en la esquina superior derecha
+    assert cuadro[60:130, 360:620].any()

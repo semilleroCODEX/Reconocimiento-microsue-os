@@ -82,6 +82,15 @@ UMBRAL_CALIDAD_ROSTRO = 80
 # Brillo promedio mínimo de la imagen en gris, de 0 a 255, para que la señal sea confiable (propuesta, issue #78)
 UMBRAL_CALIDAD_BRILLO = 50
 
+# Índice de fatiga en vivo (D-22): PERCLOS de los últimos segundos en la ventana del monitor
+# Duración de la ventana, en segundos
+VENTANA_FATIGA_S = 60
+# Segundos mínimos con datos antes de mostrar un valor (antes dice "midiendo")
+MINIMO_FATIGA_S = 20
+# Umbrales del semáforo, en % de PERCLOS (los mismos del panel): atención y signos de fatiga
+FATIGA_ATENCION = 8.0
+FATIGA_ALTA = 15.0
+
 # ------------------------------------------------------------------
 # Identificación ficticia (RNF-04): nunca usar nombres ni placas reales
 # ------------------------------------------------------------------

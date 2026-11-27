@@ -31,7 +31,7 @@ import config
 # Sesiones, eventos y notificaciones en SQLite (frente B)
 import database
 # Resumen por minuto de la señal (E2-08)
-from metricas import AcumuladorMinuto, VentanaCalidad
+from metricas import AcumuladorMinuto, VentanaCalidad, VentanaFatiga
 # Detección del rostro y cálculo del EAR
 import vision
 # Ubicación simulada y punto seguro de la N2 (E3-09, #79)
@@ -50,6 +50,16 @@ GRIS = (170, 170, 170)
 AMARILLO = (0, 220, 255)
 BLANCO = (255, 255, 255)
 NEGRO = (0, 0, 0)
+# Colores del semáforo de fatiga, los mismos del panel oscuro (#3DDC97, #F5C451, #FF7A93) en BGR
+FATIGA_COLORES = {"normal": (151, 220, 61), "atencion": (81, 196, 245), "fatiga": (147, 122, 255)}
+# Textos del semáforo (sin tildes: putText de OpenCV no las dibuja)
+FATIGA_TEXTOS = {
+    "midiendo": "Midiendo fatiga...",
+    "sin_rostro": "Fatiga: sin rostro",
+    "normal": "Normal",
+    "atencion": "Atencion: planee una pausa",
+    "fatiga": "Signos de fatiga: considere detenerse",
+}
 
 
 class ContadorFPS:
@@ -141,8 +151,45 @@ def _escribir(cuadro, texto, posicion, color, escala=0.7, grosor=2):
     cv2.putText(cuadro, texto, posicion, cv2.FONT_HERSHEY_SIMPLEX, escala, color, grosor, cv2.LINE_AA)
 
 
-def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None, calidad=None):
-    """Dibuja los ojos, el EAR, el estado, los FPS, el último aviso y la ayuda (modifica el cuadro)."""
+def dibujar_fatiga(cuadro, fatiga):
+    """Dibuja el índice de fatiga en vivo (D-22) en una tarjeta oscura arriba a la derecha.
+
+    fatiga: salida de VentanaFatiga.agregar. Muestra el PERCLOS de los últimos segundos, una barra
+    de 0 a 25 % con la marca del valor y el nivel del semáforo.
+    """
+    # Medidas de la tarjeta, debajo de los FPS
+    alto, ancho = cuadro.shape[:2]
+    x1, y1, x2, y2 = ancho - 300, 50, ancho - 12, 140
+    if x1 < 0:
+        return
+    # Fondo oscuro semitransparente (como el panel)
+    zona = cuadro[y1:y2, x1:x2]
+    cuadro[y1:y2, x1:x2] = cv2.addWeighted(zona, 0.25, np.full_like(zona, (28, 16, 10)), 0.75, 0)
+    # Color según el nivel (gris si no hay valor)
+    color = FATIGA_COLORES.get(fatiga["nivel"], GRIS)
+    # Raya de color arriba de la tarjeta
+    cv2.rectangle(cuadro, (x1, y1), (x2, y1 + 3), color, -1)
+    # Título y valor
+    cv2.putText(cuadro, f"FATIGA {config.VENTANA_FATIGA_S} s", (x1 + 12, y1 + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.5, GRIS, 1, cv2.LINE_AA)
+    valor = "--" if fatiga["perclos"] is None else f"{fatiga['perclos']:.1f} %"
+    cv2.putText(cuadro, valor, (x2 - 120, y1 + 28), cv2.FONT_HERSHEY_SIMPLEX, 0.75, BLANCO, 2, cv2.LINE_AA)
+    # Barra del semáforo: verde, ámbar y rojo, en una escala de 0 a 25 %
+    bx1, bx2, by = x1 + 12, x2 - 12, y1 + 44
+    escala = (bx2 - bx1) / 25
+    for desde, hasta, nivel in ((0, config.FATIGA_ATENCION, "normal"), (config.FATIGA_ATENCION, config.FATIGA_ALTA, "atencion"),
+                                (config.FATIGA_ALTA, 25, "fatiga")):
+        tono = tuple(int(c * 0.55) for c in FATIGA_COLORES[nivel])
+        cv2.rectangle(cuadro, (int(bx1 + desde * escala), by), (int(bx1 + hasta * escala), by + 8), tono, -1)
+    # Marca blanca en el valor actual
+    if fatiga["perclos"] is not None:
+        mx = int(bx1 + min(fatiga["perclos"], 25) * escala)
+        cv2.rectangle(cuadro, (mx - 2, by - 5), (mx + 2, by + 13), BLANCO, -1)
+    # Nivel en palabras
+    cv2.putText(cuadro, FATIGA_TEXTOS.get(fatiga["nivel"], ""), (x1 + 12, y2 - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+
+
+def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None, calidad=None, fatiga=None):
+    """Dibuja los ojos, el EAR, el estado, los FPS, el último aviso, la fatiga y la ayuda (modifica el cuadro)."""
     # Tamaño del cuadro para ubicar los textos
     alto, ancho = cuadro.shape[:2]
 
@@ -172,6 +219,10 @@ def dibujar(cuadro, analisis, texto_estado, color_estado, fps, aviso=None, calid
     texto_fps = f"FPS: {fps:.1f}"
     (ancho_texto, _), _ = cv2.getTextSize(texto_fps, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
     _escribir(cuadro, texto_fps, (ancho - ancho_texto - 15, 35), BLANCO)
+
+    # Índice de fatiga en vivo, debajo de los FPS (D-22)
+    if fatiga is not None:
+        dibujar_fatiga(cuadro, fatiga)
 
     # Señal y umbral en uso, y ayuda en la parte de abajo (útil para calibrar, #15)
     if config.SENAL_CIERRE == "parpadeo":
@@ -388,6 +439,8 @@ def main():
     contador = ContadorFPS()
     # Calidad de la señal en los últimos segundos, para el aviso en pantalla (E2-09)
     ventana_calidad = VentanaCalidad()
+    # Índice de fatiga en vivo: PERCLOS de los últimos 60 s (D-22, solo en pantalla)
+    ventana_fatiga = VentanaFatiga()
     # Último aviso de alerta y hasta cuándo se muestra
     aviso, aviso_hasta = None, 0.0
     # Momento real en que empieza la reproducción y último tiempo usado por el temporizador
@@ -427,6 +480,8 @@ def main():
             resultado = temporizador.actualizar(analisis["ear"], ahora, analisis["parpadeo"])
             # Resumen por minuto (E2-08) con el ojo cerrado según el temporizador, para el PERCLOS (E2-10)
             registro.agregar_cuadro(analisis, brillo, segundos, resultado["cerrado"])
+            # Índice de fatiga de los últimos segundos, para la tarjeta de la ventana (D-22)
+            fatiga = ventana_fatiga.agregar(analisis, resultado["cerrado"], segundos)
 
             # Evento nuevo: hora real de inicio = ahora menos lo que llevan cerrados los ojos
             if resultado["evento_nuevo"]:
@@ -446,7 +501,7 @@ def main():
             # FPS de procesamiento (siempre con el reloj real), estado y dibujo
             fps = contador.actualizar(time.monotonic())
             texto, color = describir_estado(analisis, resultado, config.UMBRAL_SEGUNDOS)
-            dibujar(cuadro, analisis, texto, color, fps, aviso if ahora < aviso_hasta else None, calidad)
+            dibujar(cuadro, analisis, texto, color, fps, aviso if ahora < aviso_hasta else None, calidad, fatiga)
             cv2.imshow(NOMBRE_VENTANA, cuadro)
 
             # En un video, espera lo necesario para reproducirlo a su velocidad real

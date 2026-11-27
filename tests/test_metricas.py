@@ -6,7 +6,7 @@ from datetime import datetime
 # Configuración del proyecto (duración de la ventana de calidad)
 import config
 # Clases y función que se van a probar
-from metricas import AcumuladorMinuto, VentanaCalidad, evaluar_calidad
+from metricas import AcumuladorMinuto, VentanaCalidad, VentanaFatiga, evaluar_calidad
 
 # Hora de inicio de las sesiones de prueba
 INICIO = datetime(2026, 11, 21, 15, 0, 0)
@@ -190,3 +190,47 @@ def test_perclos_se_reinicia_en_cada_minuto():
     acumulador.agregar(CON_ROSTRO, 100.0, 62)
     # 1 de 3 = 33.3 % (redondeado a 1 decimal)
     assert acumulador.cerrar()["perclos"] == 33.3
+
+
+# ------------------------------------------------------------------
+# Índice de fatiga en vivo (D-22): PERCLOS de los últimos segundos
+# ------------------------------------------------------------------
+
+# Prueba: antes de los segundos mínimos, el índice dice "midiendo"
+def test_fatiga_midiendo_al_empezar():
+    ventana = VentanaFatiga(segundos_ventana=60, minimo_segundos=20)
+    # 10 s de cuadros: menos que el mínimo
+    for s in range(11):
+        resultado = ventana.agregar(CON_ROSTRO, False, s)
+    assert resultado == {"perclos": None, "nivel": "midiendo", "segundos": 10}
+
+
+# Prueba: PERCLOS y nivel del semáforo (normal, atención y fatiga)
+def test_fatiga_niveles_del_semaforo():
+    # Un cuadro por segundo durante 100 s; cerrado = porcentaje de cuadros cerrados que se quiere
+    for pct, nivel in ((5, "normal"), (10, "atencion"), (20, "fatiga")):
+        ventana = VentanaFatiga(segundos_ventana=100, minimo_segundos=20)
+        for s in range(100):
+            resultado = ventana.agregar(CON_ROSTRO, s < pct, s)
+        assert resultado["perclos"] == pct
+        assert resultado["nivel"] == nivel
+
+
+# Prueba: solo cuenta los últimos segundos de la ventana
+def test_fatiga_olvida_lo_que_sale_de_la_ventana():
+    ventana = VentanaFatiga(segundos_ventana=60, minimo_segundos=20)
+    # Primeros 60 s con el ojo cerrado; después 60 s abierto
+    for s in range(120):
+        resultado = ventana.agregar(CON_ROSTRO, s < 60, s)
+    # En los últimos 60 s no hubo cierres
+    assert resultado["perclos"] == 0.0
+    assert resultado["nivel"] == "normal"
+
+
+# Prueba: sin rostro no hay índice, y un cierre sin rostro no cuenta
+def test_fatiga_sin_rostro():
+    ventana = VentanaFatiga(segundos_ventana=60, minimo_segundos=20)
+    for s in range(30):
+        resultado = ventana.agregar(SIN_ROSTRO, True, s)
+    assert resultado["perclos"] is None
+    assert resultado["nivel"] == "sin_rostro"
