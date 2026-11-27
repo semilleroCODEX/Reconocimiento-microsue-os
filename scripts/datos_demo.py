@@ -130,7 +130,7 @@ def main():
                      if posicion else None)
             texto = contenido(nivel, fecha_hora, duracion, ear, punto)
             database.registrar_notificacion(config.RUTA_BD, evento_id, nivel, tipo, texto, estado,
-                                            ubicacion=posicion, punto_seguro=punto)
+                                            ubicacion=posicion, punto_seguro=punto , fecha=f"{FECHA_DEMO} {hora}")
 
     # Cierra la sesión con su hora de fin fija, para calcular los eventos por hora (#85)
     database.cerrar_sesion(config.RUTA_BD, sesion_id, fin=FIN_DEMO)
