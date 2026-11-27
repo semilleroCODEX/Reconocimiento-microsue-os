@@ -2,3 +2,12 @@
 [client]
 # Muestra solo el menú mínimo y oculta el botón "Deploy", que sale en inglés (RNF-06)
 toolbarMode = "minimal"
+
+# Tema oscuro del centro de control (E2-12, D-22); sin fuentes externas, funciona sin internet
+[theme]
+base = "dark"
+primaryColor = "#7CD3FF"
+backgroundColor = "#0A101C"
+secondaryBackgroundColor = "#111B2C"
+textColor = "#E6EDF7"
+borderColor = "#1C2A40"
