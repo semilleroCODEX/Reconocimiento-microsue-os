@@ -290,6 +290,9 @@ st.markdown("### Notificaciones simuladas")
 ESTADOS = {
     "emitida": "Emitida",
     "pendiente_verificacion": "Pendiente de verificación",
+    # Estados de la N3 después de verificarla (E2-11): reemplazan al pendiente en la tarjeta
+    "confirmada": "Confirmada por el supervisor",
+    "falsa_alarma": "Falsa alarma",
 }
 
 # Separa las notificaciones de la sesión por tipo
@@ -316,7 +319,7 @@ for llamada in llamadas:
 for correo in correos:
     with st.container(border=True):
         st.markdown("#### ✉️ Vista previa del correo al supervisor (N3)")
-        st.caption(f"{correo['fecha']} · Estado: {ESTADOS.get(correo['estado'], correo['estado'])}")
+        st.caption(f"{correo['fecha']} · Estado: {ESTADOS.get(correo.get('verificacion') or correo['estado'], correo['estado'])}")
         st.text(correo["contenido"])
                 # Verificación del supervisor (Sprint 5: E2-11); vacía significa pendiente
         verificacion = correo.get("verificacion")

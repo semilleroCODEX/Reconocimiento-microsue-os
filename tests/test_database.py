@@ -462,3 +462,15 @@ def test_verificacion_solo_para_n3(ruta_bd):
 def test_base_vieja_recibe_la_columna_verificacion(ruta_bd):
     database.crear_tablas(ruta_bd)
     assert _columnas(ruta_bd, "notificacion").count("verificacion") == 1
+
+    # Prueba: la notificación guarda la fecha que se le pasa (D-22, para datos_demo.py)
+def test_notificacion_guarda_la_fecha_que_recibe(ruta_bd):
+    # Sesión y evento con fecha fija
+    sesion_id = _sesion_fija(ruta_bd)
+    evento_id = database.registrar_evento(ruta_bd, sesion_id, "2026-11-21 15:00:05")
+    # Notificación con la misma fecha del evento
+    database.registrar_notificacion(ruta_bd, evento_id, "N1", "alarma", "Prueba", "emitida",
+                                    fecha="2026-11-21 15:00:05")
+    # El resumen la entrega con esa fecha y no con la hora actual
+    notificacion = database.obtener_resumen(ruta_bd, sesion_id)["notificaciones"][0]
+    assert notificacion["fecha"] == "2026-11-21 15:00:05"

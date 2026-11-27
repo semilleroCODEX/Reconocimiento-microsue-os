@@ -205,7 +205,7 @@ def registrar_resumen_minuto(ruta_bd, sesion_id, minuto):
     return minuto_id
 
 
-def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado, ubicacion=None, punto_seguro=None):
+def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado, ubicacion=None, punto_seguro=None, fecha=None):
     """Registra una notificación (alarma, llamada o correo simulado). Prueba: PT-14.
 
     ubicacion y punto_seguro son opcionales (E3-09, #79), solo para la N2: los dict de
@@ -224,7 +224,7 @@ def registrar_notificacion(ruta_bd, evento_id, nivel, tipo, contenido, estado, u
         cursor = conexion.execute(
             "INSERT INTO notificacion (evento_id, fecha, nivel, tipo, contenido, estado, "
             "fuente_ubicacion, latitud, longitud, punto_seguro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (evento_id, _ahora(), nivel, tipo, contenido, estado, fuente, latitud, longitud, texto_punto),
+            (evento_id, fecha or _ahora(), nivel, tipo, contenido, estado, fuente, latitud, longitud, texto_punto),
         )
         # Guarda el id que SQLite le asignó a la notificación nueva
         notificacion_id = cursor.lastrowid
