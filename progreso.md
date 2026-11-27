@@ -249,3 +249,10 @@
 - Nota: el estado de la tarjeta N3 ("Pendiente de verificación") es el de la notificación y no cambia al verificar; la verificación se ve en el aviso de abajo.
 - Pendiente: README (dice 48 pruebas y son 106), prueba con cámara y `--video`, guion de la demo con las novedades del panel, Tag y Release (#82 y #88). Los issues #85, #86 y #79 siguen abiertos y los cierra Lorena.
 - Siguiente: README, prueba con cámara y ensayo de mi parte de la demo.
+
+## Cierre de los Sprints 4 y 5 · 2026-11-26 · Liseth (A)
+- Revisión posterior (D-18) de los PR #95 a #104: `main` con 106 passed en mi PC. Con `datos_demo.py`, el panel muestra la señal y el umbral de la sesión, la calidad de la señal (1 de 7 minutos no confiable), PERCLOS 4.9 %, 36.9 eventos por hora, 0.1 min hasta el primer evento, los tres gráficos por minuto, el punto seguro en la N2 (Estación Arizona, a 0.3 km, fuente simulada) y los botones de la N3 ("confirmada" se mantiene al recargar).
+- Cerrados a mano #79, #85 y #86: los PR decían "Cierra" y GitHub solo cierra con "Closes".
+- Decisión D-21: se publica `v1.2.0` con los Sprints 4 y 5; no se crea `v1.1.0`.
+- Detalles conocidos para después de `v1.2.0`: las notificaciones de `datos_demo.py` llevan la hora en que se corre el script y no la del evento; al verificar una N3, el estado del encabezado y del correo sigue en "Pendiente de verificación" (la verificación se ve en el aviso de abajo); doble paréntesis en el texto del punto seguro de la N2.
+- Pendiente: prueba con `--video` y ensayo completo en el PC de la demo.
